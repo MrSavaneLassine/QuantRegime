@@ -24,7 +24,10 @@ def build_features(prices, cfg, ret_window=None, vol_window=None, dd_window=None
     dd_w = dd_window or f["dd_window"]
     td = f["trading_days"]
 
-    p = prices[cfg["data"]["main_ticker"]].astype(float)
+    risky = cfg["data"]["tickers_risky"]          # série utilisée pour les régimes (SPY)
+    if isinstance(risky, (list, tuple)):
+        risky = risky[0]
+    p = prices[risky].astype(float)
 
     ret_n = p / p.shift(ret_w) - 1.0
     daily = p.pct_change()
