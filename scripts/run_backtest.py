@@ -60,11 +60,17 @@ def main(final=False, config_path=None):
     # 4) Poids cibles
     weights = {f"strat_{n}": regimes_to_weights(r.loc[common], rule, assets)
                for n, r in regimes.items()}
+    ## j'aurais un dict de {"strategie_kmeans":dataframe de poids} et un de {"strategie_gmm",dataframe de poids associés}
+    
+    ## On ajoute deux autres clé qui represente les poids pour la baseline et pour la strategie de SPY only
     weights["baseline"] = baseline_weights(common, cfg["baseline_weights"]["main"], assets)
     weights["spy_only"] = baseline_weights(common, cfg["baseline_weights"]["spy_only"], assets)
 
     # 5) Backtest : mêmes coûts, même lag, même fréquence pour tout le monde
     results, rows = {}, []
+    ## weights.item() est une liste de [(clé,valeur)] pour chaque element de notre dictionnaire
+    ## pour chaque item on calcule le backtest
+    ## et pour chaque item on garde la liste de valeur de notre portefeuille
     for name, w in weights.items():
         bt = backtest(prices, w, cost_bps=bt_cfg["cost_bps"], lag=bt_cfg["lag"],
                       freq=bt_cfg["rebalance"])
@@ -74,6 +80,7 @@ def main(final=False, config_path=None):
             periods.append(("test", bt.index >= test_start))
         for label, sel in periods:
             sub = bt[sel]
+            ## **compute_metrics() est un deballage de dictionnaire. il insere les 5 clés de compute_metrics dans la ligne a cote de strategy et period
             rows.append({"strategy": name, "period": label,
                          **compute_metrics(sub["net_ret"], sub["turnover"], bt_cfg["rf_annual"])})
 
@@ -92,47 +99,5 @@ if __name__ == "__main__":
     ap.add_argument("--final", action="store_true",
                     help="inclut la période de test (une seule fois, règle figée)")
     main(final=ap.parse_args().final)
-
-
-"""
-import pandas as pd
-from src.config import load_config
-from src.allocation import regimes_to_weights, baseline_weights
-from src.backtest import backtest
-from src.metrics import compute_metrics
-
-cfg = load_config()
-prices = pd.read_parquet("data/processed/prices.parquet")
-assets = list(prices.columns)
-rule = {int(k): v for k, v in cfg["allocation_rule"].items()}
-
-strategies = {}
-for name in ["kmeans", "gmm"]:
-    reg = pd.read_csv(f"data/outputs/regimes_{name}.csv",
-                      parse_dates=["date"], index_col="date")["regime"]
-    strategies[f"strat_{name}"] = regimes_to_weights(reg, rule, assets)
-strategies["baseline"] = baseline_weights(prices.index, cfg["baseline_weights"], assets)
-
-results, rows = {}, []
-test_start = pd.Timestamp(cfg["split"]["test_start"])
-for name, w in strategies.items():
-    bt = backtest(prices, w, cost_bps=cfg["cost_bps"],
-                  lag=cfg["lag"], freq=cfg["rebalance"])
-    results[name] = bt["value"]
-    for period, sl in [("dev", bt.index < test_start), ("test", bt.index >= test_start)]:
-        sub = bt[sl]
-        rows.append({"strategy": name, "period": period,
-                     **compute_metrics(sub["net_ret"], sub["turnover"], cfg["rf_annual"])})
-
-pd.DataFrame(results).rename_axis("date").to_csv("data/outputs/backtest_results.csv")
-pd.DataFrame(rows).to_csv("data/outputs/metrics.csv", index=False)
-"""
-
-
-
-"""Usage :
-    python -m scripts.run_backtest            # développement seulement
-    python -m scripts.run_backtest --final    # + test final (UNE fois, règle figée)
-"""
 
 
