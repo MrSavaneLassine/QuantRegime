@@ -38,14 +38,16 @@ backtest:
   cost_grid_bps: [0, 5, 10, 25]
   rebalance_grid: [weekly, monthly, quarterly]
 
-allocation:
-  baseline_weights:           # baseline principale, fixée à l'avance
-    SPY: 0.6
-    IEF: 0.4
-    SHY: 0.0
-  reference_weights:          # référence : SPY seul
-    SPY: 1.0
-    IEF: 0.0
-    SHY: 0.0
+allocation_rule:                # fixée sur la période de développement uniquement
+  0: {SPY: 1.0, IEF: 0.0, SHY: 0.0}
+  1: {SPY: 0.5, IEF: 0.3, SHY: 0.2}
+
+baseline_weights:
+  main:     {SPY: 0.6, IEF: 0.4}
+  spy_only: {SPY: 1.0}
+
+  
+
+
   # regime_weights : à définir avec Koudouss sur la période de développement uniquement,
   # clusters ordonnés par volatilité croissante, puis figée avant le test final.
