@@ -59,5 +59,8 @@ allocation_rule:
   
 
 baseline_weights:
-  main:     {SPY: 0.6, IEF: 0.4}
-  spy_only: {SPY: 1.0}
+  main:         {SPY: 0.6, IEF: 0.4}              # 60/40 classique
+  spy_only:     {SPY: 1.0}                        # buy-and-hold actions
+  equal_weight: {SPY: 0.3333, IEF: 0.3333, SHY: 0.3334}   # 1/3 chacun
+  defensive:    {SPY: 0.3, IEF: 0.4, SHY: 0.3}    # statique prudent
+  calm_static:  {SPY: 0.7, IEF: 0.2, SHY: 0.1}    # = poids du régime calme, toujours
