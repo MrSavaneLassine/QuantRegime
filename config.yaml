@@ -1,0 +1,51 @@
+# config.yaml : source unique des paramètres du projet QuanTool.
+# Toute modification après validation du mardi doit être annoncée aux deux autres.
+
+seed: 42
+
+data:
+  tickers: [SPY, IEF, SHY]
+  main_ticker: SPY            # série utilisée pour les variables et les régimes
+  start: "2005-01-01"
+  end: "2026-01-01"           # date de fin exclue : dernière donnée = 2025-12-31
+  auto_adjust: true
+  raw_file: donnees_etf.csv   # écrit dans raw_dir
+  raw_dir: data/raw
+  processed_dir: data/processed
+  outputs_dir: data/outputs
+
+features:
+  ret_window: 63
+  vol_window: 21
+  dd_window: 252
+  trading_days: 252           # annualisation
+
+split:
+  train_end: "2017-12-31"
+  val_end: "2020-12-31"       # le test final commence le 2021-01-01
+
+models:
+  k_candidates: [2, 3, 4]
+  kmeans_n_init: 20
+  gmm_covariance_types: [full, diag]
+  fit_once_on_train: true
+
+backtest:
+  lag: 1                      # signal à la clôture de t, appliqué à t+1
+  rebalance: monthly          # weekly | monthly | quarterly
+  cost_bps: 5
+  risk_free: 0.0
+  cost_grid_bps: [0, 5, 10, 25]
+  rebalance_grid: [weekly, monthly, quarterly]
+
+allocation:
+  baseline_weights:           # baseline principale, fixée à l'avance
+    SPY: 0.6
+    IEF: 0.4
+    SHY: 0.0
+  reference_weights:          # référence : SPY seul
+    SPY: 1.0
+    IEF: 0.0
+    SHY: 0.0
+  # regime_weights : à définir avec Koudouss sur la période de développement uniquement,
+  # clusters ordonnés par volatilité croissante, puis figée avant le test final.
