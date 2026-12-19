@@ -17,6 +17,19 @@ def download_raw(cfg):
         end=d["end"],              # date de fin exclue
         auto_adjust=d["auto_adjust"],
     )
+
+    # On n'écrit JAMAIS un fichier vide ou incomplet : sinon les relances
+    # croiraient que les données existent déjà et ne retélécharge­raient rien.
+    if data.empty:
+        raise RuntimeError(
+            "Téléchargement échoué (aucune donnée reçue). Vérifie la connexion "
+            "(VPN, pare-feu, réseau) puis relance."
+        )
+    close = data["Close"]
+    missing = [t for t in d["tickers"] if t not in close.columns or close[t].dropna().empty]
+    if missing:
+        raise RuntimeError(f"Téléchargement incomplet, tickers sans données : {missing}")
+
     path = raw_dir / d["raw_file"]
     data.to_csv(path)
     print(f"Données brutes sauvegardées : {path}")
@@ -61,6 +74,11 @@ def clean_prices(raw, tickers):
     close = close.sort_index()
     close = close[~close.index.duplicated(keep="first")]
     close = close.dropna(how="any")
+    if close.empty:
+        raise ValueError(
+            "Aucune date commune aux trois ETF : le fichier brut est vide ou corrompu. "
+            "Supprime data/raw/donnees_etf.csv et relance le téléchargement."
+        )
     if (close <= 0).any().any():
         raise ValueError("Prix négatif ou nul détecté")
     close.index.name = "date"
