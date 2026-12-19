@@ -11,7 +11,7 @@ def download_raw(cfg):
     raw_dir = get_path(cfg, "raw_dir")
     raw_dir.mkdir(parents=True, exist_ok=True)
 
-    data = yf.download(
+    data = yf.download( 
         d["tickers"],
         start=d["start"],
         end=d["end"],              # date de fin exclue
