@@ -22,18 +22,13 @@ def rebalance_mask(index, freq="M"):
     return period != period.shift(-1)
 
 """
-def backtest(prices: pd.DataFrame,
-             target_weights: pd.DataFrame,
-             cost_bps: float = 10,
-             lag: int = 1,
-             freq: str = "M",
-             initial: float = 1.0):
+def backtest(prices,target_weights,cost_bps= 10,lag = 1,freq ="M",initial = 1.0):
     returns = prices.pct_change().fillna(0.0)
     ## pct_change calcule prix_t/(prix_(t-1)-1)
     """
     Elle répond à si j'avais suivi ces poids cibles, avec un décalage, un calendrier de rebalancement et des coûts, combien vaudrait mon portefeuille jour après jour ?
     prices: rendements journaliers, une colonne par actifs
-    target_weights : la sortie de regime_weight
+    target_weights : la sortie de regime_weight. C'est un dataframe avec pour index les dates, colonnes les actifs et valeurs les poids cibles en valeur
     cost_bps: 
     """
 
@@ -44,11 +39,14 @@ def backtest(prices: pd.DataFrame,
     ## chaque ligne de poids recoit celle de la precedente
     ## la date t recoit les poids estimés pour la date t-1
     ## un regime anoncé a une date t (regime du moment) n'est utilisable qu'a la date t+1
+
+    ## le mask indique quel jour on prend la decision et le lag quand la decision prend effet
     target = target.shift(lag)
 
     # 2) Rebalancement : on ne met à jour les poids qu'aux dates de rebalancement
     ## on choisit la periode de rebalancement(jour,semaines,mois...)
     ## on decale les masques aussi. on met true au dernier jour de la periode qui nous interesse
+    "le dernier jour de bourse de janvier (31), tu décides avec le régime vu à la clôture du 31. Le portefeuille détient ces nouveaux poids à partir du 3 février : c'est le rendement du 3 février qui est affecté. Sans lag, tu aurais déjà détenu ces poids pendant la journée du 31, donc avant de connaître le régime."
     mask = rebalance_mask(returns.index, freq).shift(lag, fill_value=False)
 
     ## avant d'obtenir un signal on alloue deja au portefeuille

@@ -1,0 +1,20 @@
+seed: 42
+tickers: [SPY, IEF, SHY]
+
+split:
+  test_start: "2020-01-01"      # avant = développement (train + validation)
+
+backtest:
+  cost_bps: 10
+  lag: 1
+  rebalance: M                  # "W", "M", "Q" ou un entier (5, 15, ...)
+  rf_annual: 0.02
+
+allocation_rule:                # fixée sur la période de développement uniquement
+  0: {SPY: 1.0, IEF: 0.0, SHY: 0.0}
+  1: {SPY: 0.5, IEF: 0.3, SHY: 0.2}
+  2: {SPY: 0.0, IEF: 0.3, SHY: 0.7}
+
+baseline_weights:
+  main:     {SPY: 0.6, IEF: 0.4}
+  spy_only: {SPY: 1.0}

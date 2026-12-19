@@ -13,10 +13,10 @@ DEFAULT_RULE = {
     2: {"SPY": 0.0, "IEF": 0.3, "SHY": 0.7},   # stress : défensif
 }
 
-def regimes_to_weights(regimes: pd.Series, rule: dict, assets: list) -> pd.DataFrame:
+def regimes_to_weights(regimes, rule, assets) :
     """regimes : Series indexée par date, valeurs entières(regimes).
         rule designe le dictionnaire de la regle
-        assets designe la liste des colonnes voulues dans l'ordre
+        assets designe la liste des colonnes des actifs voulues dans l'ordre
     Retourne un DataFrame de poids cibles (date x actifs)."""
     
     ## map applique une fonction a chaque valeur de la serie
@@ -25,10 +25,10 @@ def regimes_to_weights(regimes: pd.Series, rule: dict, assets: list) -> pd.DataF
     ## assests sert a reodonner mes colonnes
     return pd.DataFrame(list(w), index=regimes.index)[assets]
 
-def baseline_weights(index, weights: dict, assets: list) -> pd.DataFrame:
+def baseline_weights(index, weights, assets) :
     """Stratégie statique, qui ne tient pas en compte du regime du marche, ex. 60% SPY / 40% IEF.
         index represente les dates a couvrir
-        weights les poids voulus
+        weights les poids voulus : {"SPY":0.6, "IEF":0.4}
         assets la liste complete des colonnes
         """
     ## On recupere pour chaque actif a son poids dans weights, et on remplace par zero s'il n'ya rien
