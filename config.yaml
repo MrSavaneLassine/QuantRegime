@@ -39,8 +39,8 @@ backtest:
   rebalance_grid: [weekly, monthly, quarterly]
 
 allocation_rule:                # fixée sur la période de développement uniquement
-  0: {SPY: 1.0, IEF: 0.0, SHY: 0.0}
-  1: {SPY: 0.5, IEF: 0.3, SHY: 0.2}
+  0: {SPY: 0.7, IEF: 0.2, SHY: 0.1} # cas calme
+  1: {SPY: 0.05, IEF: 0.2, SHY: 0.75}
 
 baseline_weights:
   main:     {SPY: 0.6, IEF: 0.4}
