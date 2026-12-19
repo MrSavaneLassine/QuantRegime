@@ -1,4 +1,4 @@
-# config.yaml : source unique des paramètres du projet QuanTool.
+GIT # config.yaml : source unique des paramètres du projet QuanTool.
 # Toute modification après validation du mardi doit être annoncée aux deux autres.
 
 seed: 42
@@ -38,16 +38,14 @@ backtest:
   cost_grid_bps: [0, 5, 10, 25]
   rebalance_grid: [weekly, monthly, quarterly]
 
-allocation_rule:                # fixée sur la période de développement uniquement
-  0: {SPY: 0.7, IEF: 0.2, SHY: 0.1} # cas calme
-  1: {SPY: 0.05, IEF: 0.2, SHY: 0.75}
-
-baseline_weights:
-  main:     {SPY: 0.6, IEF: 0.4}
-  spy_only: {SPY: 1.0}
-
-  
-
-
+allocation:
+""  baseline_weights:           # baseline principale, fixée à l'avance
+    SPY: 0.6
+    IEF: 0.4
+    SHY: 0.0
+  reference_weights:          # référence : SPY seul
+    SPY: 1.0
+    IEF: 0.0
+    SHY: 0.0
   # regime_weights : à définir avec Koudouss sur la période de développement uniquement,
   # clusters ordonnés par volatilité croissante, puis figée avant le test final.
