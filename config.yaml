@@ -1,19 +1,62 @@
+# config.yaml : source unique des paramètres du projet QuantRegime.
+
 seed: 42
-tickers: [SPY, IEF, SHY]
+
+data:
+  tickers: [SPY, IEF, SHY]
+  tickers_risky: SPY            # série utilisée pour les variables et les régimes
+  start: "2005-01-01"
+  end: "2026-01-01"           # date de fin exclue : dernière donnée = 2025-12-31
+  auto_adjust: true
+  raw_file: donnees_etf.csv   # écrit dans raw_dir
+  raw_dir: data/raw
+  processed_dir: data/processed
+  outputs_dir: data/outputs
+
+features:
+  ret_window: 63
+  vol_window: 21
+  dd_window: 252
+  trading_days: 252           # annualisation
 
 split:
-  test_start: "2020-01-01"      # avant = développement (train + validation)
+  train_end: "2017-12-31"
+  val_end: "2020-12-31"       # le test final commence le 2021-01-01
+
+models:
+  k_candidates: [2, 3, 4]
+  k_final: null                   # null = k choisi sur la validation (K-Means et GMM séparément)
+  gmm_covariance_types: [full, diag]
+  n_init_kmeans: 20             # nombre d'initialisations K-Means
+  feature_cols: [ret_63d, vol_21d, drawdown]
+  vol_col: vol_21d              # ordonne les régimes par volatilité croissante
+  min_cluster_share: 0.05
+  n_permutations: 20
+  fit_once_on_train: true
 
 backtest:
-  cost_bps: 10
-  lag: 1
-  rebalance: M                  # "W", "M", "Q" ou un entier (5, 15, ...)
-  rf_annual: 0.02
-
-allocation_rule:                # fixée sur la période de développement uniquement
-  0: {SPY: 1.0, IEF: 0.0, SHY: 0.0}
-  1: {SPY: 0.5, IEF: 0.3, SHY: 0.2}
-  2: {SPY: 0.0, IEF: 0.3, SHY: 0.7}
+  lag: 1                      # signal à la clôture de t, appliqué à t+1
+  rebalance: monthly          # weekly | monthly | quarterly
+  cost_bps: 5
+  risk_free: 0.02
+  cost_grid_bps: [0, 5, 10, 25]
+  rebalance_grid: [weekly, monthly, quarterly]
+  
+# Règles d'allocation : régimes ordonnés par volatilité croissante, figées avant le test final.
+allocation_rule:
+  2:
+    0: {SPY: 0.70, IEF: 0.20, SHY: 0.10}   # calme
+    1: {SPY: 0.05, IEF: 0.20, SHY: 0.75}   # agité
+  3:
+    0: {SPY: 0.70, IEF: 0.20, SHY: 0.10}   # calme
+    1: {SPY: 0.40, IEF: 0.30, SHY: 0.30}   # intermédiaire
+    2: {SPY: 0.05, IEF: 0.20, SHY: 0.75}   # agité
+  4:
+    0: {SPY: 0.70, IEF: 0.20, SHY: 0.10}   # calme
+    1: {SPY: 0.50, IEF: 0.25, SHY: 0.25}   # modéré
+    2: {SPY: 0.25, IEF: 0.25, SHY: 0.50}   # tendu
+    3: {SPY: 0.05, IEF: 0.20, SHY: 0.75}   # crise
+  
 
 baseline_weights:
   main:     {SPY: 0.6, IEF: 0.4}

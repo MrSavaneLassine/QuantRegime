@@ -2,9 +2,11 @@
 import numpy as np
 import pandas as pd
 
+FREQ_ALIASES = {"daily": "D", "weekly": "W", "monthly": "M", "quarterly": "Q"}
+
 def rebalance_mask(index, freq="M"):
-    """Fonction a revoir ensemble sur la regle de changement pour l'llocation, soit . Vote majoritaire sur les N derniers jours,soit On ne change de régime que s'il dure k jours d'affilée, Probabilités GMM"""
-    ## rebalance decide quel jour on a le droit de changer de poids 
+    if isinstance(freq, str):
+        freq = FREQ_ALIASES.get(freq.lower(), freq)    ## rebalance decide quel jour on a le droit de changer de poids 
     ## cette fonction fabrique un masque qui sera utilisé par backtest pour savoir quand mettre a jour les poids
     period = pd.Series(index.to_period(freq), index=index)
     return period != period.shift(-1)       # True le dernier jour de chaque période
@@ -77,27 +79,3 @@ def backtest(prices,target_weights,cost_bps= 10,lag = 1,freq ="M",initial = 1.0)
 
 
 
-""""
-def backtest_loop(prices, target_weights, cost_bps=10, lag=1, freq="M", initial=1.0):
-    returns = prices.pct_change().fillna(0.0)
-    target = target_weights.reindex(returns.index).ffill()
-    mask = rebalance_mask(returns.index, freq)
-    dates = list(returns.index)
-    held_prev = np.zeros(prices.shape[1])        # on démarre en cash
-    value = initial
-    out = []
-    for i, d in enumerate(dates):
-        # peut-on rebalancer aujourd'hui ? (signal vu il y a `lag` jours)
-        can = (i - lag >= 0) and (mask.iloc[i - lag] or i == lag)
-        if can:
-            held = target.iloc[i - lag].values   # cible connue à t - lag
-        else:
-            held = held_prev                     # on garde les poids
-        turnover = np.abs(held - held_prev).sum()
-        net = (held * returns.iloc[i].values).sum() - turnover * cost_bps / 1e4
-        value *= 1 + net
-        out.append((d, value, net, turnover))
-        held_prev = held
-    return pd.DataFrame(out, columns=["date", "value", "net_ret", "turnover"]).set_index("date")
-
-"""

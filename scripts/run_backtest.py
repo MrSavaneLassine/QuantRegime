@@ -24,12 +24,13 @@ def main(final=False, config_path=None):
     ## on lit config.yaml et on extrait les données dont on a besoin
     cfg = load_config(config_path)
     bt_cfg = cfg["backtest"]
-    assets = list(cfg["tickers"])
-    test_start = pd.Timestamp(cfg["split"]["test_start"])
-    rule = {int(k): v for k, v in cfg["allocation_rule"].items()}
-
+    assets = list(cfg["data"]["tickers"])                                         # MODIF : tickers est dans data:
+    test_start = pd.Timestamp(cfg["split"]["val_end"]) + pd.Timedelta(days=1)     # MODIF : le test commence le lendemain de val_end
+    rules_by_k = {int(k): {int(r): w for r, w in rule.items()}
+                  for k, rule in cfg["allocation_rule"].items()}
+    # MODIF : les lignes ks / assert / rules qui étaient ici sont déplacées plus bas (étape 2b)
+   
     # 1) Prix
-
     ## [assets] force l'ordre des colonnes (SPY,IEF,SHY) et sort_index range les dates par ordre chronologique
     prices = pd.read_parquet(ROOT / "data/processed/prices.parquet")[assets].sort_index()
 
@@ -41,6 +42,14 @@ def main(final=False, config_path=None):
         regimes[name] = pd.read_csv(
             ROOT / f"data/outputs/regimes_{name}.csv",
             parse_dates=["date"], index_col="date")["regime"].sort_index()
+
+        # 2b) MODIF : le k de chaque modèle est lu dans les fichiers de Lassine, puis on prend la règle correspondante
+    ks = {m: int(r.max()) + 1 for m, r in regimes.items()}
+    for m, k in ks.items():
+        assert k in rules_by_k, f"[{m}] pas de règle pour k = {k} dans config.yaml"
+        assert set(regimes[m].unique()) <= set(range(k)), f"[{m}] régimes non numérotés de 0 à k-1"
+    rules = {m: rules_by_k[k] for m, k in ks.items()}
+    print("k par modèle :", ks)
 
     # 3) Même période pour TOUTES les stratégies
 
@@ -58,14 +67,14 @@ def main(final=False, config_path=None):
           f" | mode = {'FINAL (dev + test)' if final else 'développement seulement'}")
 
     # 4) Poids cibles
-    weights = {f"strat_{n}": regimes_to_weights(r.loc[common], rule, assets)
-               for n, r in regimes.items()}
-    ## j'aurais un dict de {"strategie_kmeans":dataframe de poids} et un de {"strategie_gmm",dataframe de poids associés}
     
-    ## On ajoute deux autres clé qui represente les poids pour la baseline et pour la strategie de SPY only
+    ## j'aurais un dict de {"strategie_kmeans":dataframe de poids} et un de {"strategie_gmm",dataframe de poids associés}
+    weights = {f"strat_{n}": regimes_to_weights(r.loc[common], rules[n], assets)
+               for n, r in regimes.items()}
     weights["baseline"] = baseline_weights(common, cfg["baseline_weights"]["main"], assets)
     weights["spy_only"] = baseline_weights(common, cfg["baseline_weights"]["spy_only"], assets)
-
+    ## On ajoute deux autres clé qui represente les poids pour la baseline et pour la strategie de SPY only
+    
     # 5) Backtest : mêmes coûts, même lag, même fréquence pour tout le monde
     results, rows = {}, []
     ## weights.item() est une liste de [(clé,valeur)] pour chaque element de notre dictionnaire
@@ -82,7 +91,7 @@ def main(final=False, config_path=None):
             sub = bt[sel]
             ## **compute_metrics() est un deballage de dictionnaire. il insere les 5 clés de compute_metrics dans la ligne a cote de strategy et period
             rows.append({"strategy": name, "period": label,
-                         **compute_metrics(sub["net_ret"], sub["turnover"], bt_cfg["rf_annual"])})
+                         **compute_metrics(sub["net_ret"], sub["turnover"], bt_cfg["risk_free"])})   # MODIF : risk_free au lieu de rf_annual
 
     # 6) Écriture
     out = ROOT / "data/outputs"
@@ -99,5 +108,3 @@ if __name__ == "__main__":
     ap.add_argument("--final", action="store_true",
                     help="inclut la période de test (une seule fois, règle figée)")
     main(final=ap.parse_args().final)
-
-
