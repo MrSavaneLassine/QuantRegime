@@ -25,7 +25,7 @@ split:
 
 models:
   k_candidates: [2, 3, 4]
-  k_final: null                   # null = k choisi sur la validation (K-Means et GMM séparément)
+  k_final: 2                   # null = k choisi sur la validation (K-Means et GMM séparément)
   gmm_covariance_types: [full, diag]
   n_init_kmeans: 20             # nombre d'initialisations K-Means
   feature_cols: [ret_63d, vol_21d, drawdown]

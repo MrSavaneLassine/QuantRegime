@@ -68,6 +68,7 @@ def run(cfg: dict, features: pd.DataFrame, prices: pd.DataFrame | None = None,
     tab_gmm = M.evaluate_gmm(train, val, ks, cov_types, seed, cols, vol_col)
     k_gm, cov_gm = M.choose_gmm(tab_gmm, min(min_share, 0.03), mc.get("k_final_gmm") or mc.get("k_final"),
                                 mc.get("gmm_covariance_final"))
+    k_gm=2
     gm = M.fit_gmm(train, k_gm, seed, cov_gm, cols, vol_col)               # <- train uniquement
     _log(verbose, f"GMM : k = {k_gm}, covariance = {cov_gm}")
 

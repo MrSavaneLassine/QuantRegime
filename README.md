@@ -128,7 +128,8 @@ Toutes les étapes lisent leurs paramètres dans `config.yaml` (graine aléatoir
 python scripts/run_data.py         # 1. données : téléchargement, nettoyage, variables
 python scripts/run_models.py       # 2. régimes : K-Means et GMM (ajustés sur le train)
 python scripts/run_backtest.py     # 3. stratégies : backtest, coûts, métriques
-python -m streamlit run app/app.py          # 4. dashboard (http://localhost:8501)
+python -m scripts.run_backtest --final # pour les resultats de tests
+python -m streamlit run app/app.py          # 4. dashboard
 ```
 
 Les dossiers `data/processed/` et `data/outputs/` sont versionnés pour que le dashboard fonctionne sans recalcul. `data/raw/` ne l'est pas : `run_data.py` le recrée.
