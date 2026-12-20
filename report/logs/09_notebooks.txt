@@ -1,0 +1,18 @@
+Commande : python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=600 notebooks/01_exploration.ipynb notebooks/02_clustering.ipynb notebooks/03_backtest.ipynb notebooks/04_robustesse.ipynb
+Date     : 2026-12-20 17:39
+Python   : 3.13.18 (Linux)
+Durée    : 18.3 s
+Résultat : OK
+--------------------------------------------------------------------------------
+[NbConvertApp] Converting notebook notebooks/01_exploration.ipynb to notebook
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+[NbConvertApp] Writing 549421 bytes to notebooks/01_exploration.ipynb
+[NbConvertApp] Converting notebook notebooks/02_clustering.ipynb to notebook
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+[NbConvertApp] Writing 749772 bytes to notebooks/02_clustering.ipynb
+[NbConvertApp] Converting notebook notebooks/03_backtest.ipynb to notebook
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+[NbConvertApp] Writing 212378 bytes to notebooks/03_backtest.ipynb
+[NbConvertApp] Converting notebook notebooks/04_robustesse.ipynb to notebook
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+[NbConvertApp] Writing 128553 bytes to notebooks/04_robustesse.ipynb

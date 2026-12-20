@@ -1,4 +1,4 @@
-"""..Fonctions d'exploration partagées par le notebook 01 et la page 1_Donnees.py.
+"""Fonctions d'exploration partagées par le notebook 01 et la page 1_Donnees.py.
 
 Règle du protocole : l'exploration porte sur le train et la validation.
 Le test final n'est affiché qu'à titre purement descriptif, jamais pour régler un paramètre.

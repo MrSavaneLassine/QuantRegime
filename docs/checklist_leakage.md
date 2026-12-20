@@ -1,30 +1,33 @@
 # Checklist anti-fuite de données
 
-Chaque point est vérifié par le relecteur (autre membre que l'auteur du code) avant le gel.
-Cocher uniquement ce qui a été **constaté dans le code ou exécuté**.
+Les preuves ci-dessous ont été obtenues en exécutant le code le 20/12/2026 ; les sorties complètes sont dans `report/logs/`.
+La dernière colonne est réservée au **relecteur** (un membre qui n'a pas écrit le code concerné) : cocher après avoir vérifié soi-même.
 
-| # | Règle | Où la vérifier | Preuve / résultat | OK |
-|---|-------|----------------|-------------------|----|
-| 1 | Découpage chronologique, jamais aléatoire | `src/split.py`, `config.yaml` (`split`) | Dates train/val/test affichées par `run_data.py` ; aucun recouvrement | [ ] |
-| 2 | Découpage fait avant tout ajustement (scaler, modèle) | `src/models.py` | Le scaler est ajusté sur `train` uniquement | [ ] |
-| 3 | Scaler et modèles (K-Means, GMM) ajustés sur le train, puis seulement appliqués à val/test | `src/models.py`, `scripts/run_models.py` | `fit` jamais appelé sur val/test | [ ] |
-| 4 | Chaque variable à la date t n'utilise que des données jusqu'à t | `src/features.py` | `python scripts/check_truncation.py` : _N_ dates testées, 0 échec | [ ] |
-| 5 | Aucun `shift` négatif, aucun `rolling(center=True)`, aucun `bfill` sur les prix ou variables | recherche dans `src/` | `grep -rn "shift(-\|center=True\|bfill" src/` ne renvoie rien | [ ] |
-| 6 | Signal calculé à la clôture de t, appliqué à partir de t+1 (`lag = 1`, refusé si < 1 par `validate_config`) | `src/backtest.py`, `src/config.py` | Test sur un cas simple : le rendement du jour t n'utilise pas le régime de t | [ ] |
-| 7 | Numérotation des régimes fixée sur le train (tri par volatilité), identique pour val/test | `src/models.py` | Ordre des centres/moyennes inchangé hors train | [ ] |
-| 8 | Hyperparamètres (k, covariance du GMM) choisis sur train/validation uniquement ; `allocation_rule` et `baseline_weights` figés dans `config.yaml` avant le test final | `notebooks/02_*`, `config.yaml`, `docs/protocole.md` | Choix justifiés par des métriques de validation ; poids inchangés depuis le commit de gel | [ ] |
-| 9 | Test final consulté une seule fois, règle figée avant | historique Git (`git log`) | Commit « gel » antérieur à toute exécution sur le test | [ ] |
-| 10 | Exploration visuelle limitée au train et à la validation | `notebooks/01_exploration.ipynb` | Aucun graphique ne sert à choisir un paramètre à partir du test | [ ] |
-| 11 | Mêmes coûts et mêmes périodes pour toutes les stratégies comparées | `src/backtest.py`, `config.yaml` | Une seule source de paramètres | [ ] |
-| 12 | Données brutes figées et reproductibles | `data/raw/`, `README.md` | Test sur clone neuf réussi | [ ] |
+| # | Règle | Où la vérifier | Preuve obtenue | Relu |
+|---|-------|----------------|----------------|----|
+| 1 | Découpage chronologique, jamais aléatoire | `src/split.py`, `config.yaml` (`split`) | `test_split_is_chronological_and_disjoint`, `test_split_covers_everything_in_order` ; 3 021 / 756 / 1 255 jours sans recouvrement | [ ] |
+| 2 | Découpage fait avant tout ajustement (scaler, modèle) | `src/models.py` | `test_scaler_fitted_on_train_only` | [ ] |
+| 3 | Scaler et modèles ajustés sur le train, puis seulement appliqués | `src/models.py`, `scripts/run_models.py` | `test_predict_does_not_refit` | [ ] |
+| 4 | Chaque variable à la date t n'utilise que des données jusqu'à t | `src/features.py` | `check_truncation.py` : 32 dates, 0 échec. `test_truncation_detects_a_leak` vérifie que ce contrôle échoue bien quand on introduit une fuite | [ ] |
+| 5 | Aucun `rolling(center=True)`, aucun `bfill`, aucun `shift` négatif sur les prix ou les variables | recherche dans `src/` | Deux `shift(-1)`, hors calcul du signal : calendrier de rebalancement (`backtest.py`) et lecture après coup des retraits (`decisions_table`) | [ ] |
+| 6 | Signal calculé à la clôture de t, appliqué à partir de t+1 | `src/backtest.py`, `src/config.py` | `test_no_lookahead` (4 fréquences), `test_lag_zero_is_refused` | [ ] |
+| 7 | Numérotation des régimes fixée sur le train | `src/models.py` | `test_regimes_ordered_by_volatility` ; l'ordre est stocké dans le modèle | [ ] |
+| 8 | k et covariance choisis sur train/validation ; poids figés avant le test | `docs/protocole.md` (section 5), `config.yaml` | `model_selection_*.csv`, `walkforward_summary.csv` : aucune date de test | [ ] |
+| 9 | Test final calculé avec une règle figée | `data/outputs/gel_protocole.json` | Empreinte SHA-256 enregistrée au premier `--final` ; tout changement est refusé | [ ] |
+| 10 | Exploration limitée au train et à la validation | `notebooks/01_exploration.ipynb` | `INCLURE_TEST = False` | [ ] |
+| 11 | Exposition de la baseline principale calculée sur le développement | `src/strategies.py` | `r.loc[:val_end]` dans `build_weights` | [ ] |
+| 12 | Mêmes coûts et mêmes périodes pour toutes les stratégies | `src/pipeline.py` | `run_strategies` applique un seul jeu de paramètres | [ ] |
+| 13 | Données brutes figées et reproductibles | `data/raw/donnees_etf.csv` | `run_data.py` relit ce fichier et ne télécharge rien s'il existe | [ ] |
 
-## Résultat du test de troncature
-_À compléter après exécution sur les vraies données._
+## Test de troncature
+- Date d'exécution : 20/12/2026 (le script se relance avec `python scripts/check_truncation.py`)
+- Dates testées : 32 (30 tirées au hasard, plus la première et la dernière)
+- Échecs : 0
+- Conclusion : aucune variable n'utilise d'information future.
 
-- Date d'exécution :
-- Nombre de dates testées :
-- Échecs :
-- Conclusion :
+## Point de vigilance sur le test
+Les régimes prédits sur 2021-2025 figuraient déjà dans les fichiers produits avant le gel (`regimes_*.csv`, `episodes_regimes.csv`), mais aucune performance de stratégie sur cette période n'apparaît dans l'historique Git avant le gel.
+Les tests de robustesse sur 2021-2025 ont été calculés **après** le résultat principal. Choisir une variante parce qu'elle y fonctionne serait une fuite.
 
 ## Relecture
 - Relecteur :

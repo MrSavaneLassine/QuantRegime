@@ -6,7 +6,7 @@
     "drawdown"
   ],
   "k_kmeans": 2,
-  "k_gmm": 3,
+  "k_gmm": 2,
   "gmm_covariance": "full",
   "train": [
     "2005-12-30",

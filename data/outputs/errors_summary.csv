@@ -1,8 +1,8 @@
 metric,value
 k_kmeans,2
-k_gmm,3
+k_gmm,2
 gmm_covariance,full
-ari_kmeans_vs_gmm_dev,0.17205292086110652
-same_label_share_dev,0.5747948106963199
+ari_kmeans_vs_gmm_dev,0.22082974296514618
+same_label_share_dev,0.7918983320095314
 kmeans_ambiguous_share_dev,0.022239872915011914
-gmm_low_confidence_share_dev,0.025152237225311094
+gmm_low_confidence_share_dev,0.019062748212867357

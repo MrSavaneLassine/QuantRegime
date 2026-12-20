@@ -1,0 +1,96 @@
+Commande : python scripts/run_backtest.py --final
+Date     : 2026-12-20 17:39
+Python   : 3.13.18 (Linux)
+Durée    : 4.2 s
+Résultat : OK
+--------------------------------------------------------------------------------
+Protocole gelé le 2026-12-20 17:31 : config inchangé, reproduction à l'identique.
+Période   : 2005-12-30 au 2025-12-31 (5032 jours), mode FINAL (développement + test)
+Régimes   : k = {'kmeans': 2, 'gmm': 2}
+Hypothèses: signal t+1, rebalancement monthly, 5 bps, rf = 2%
+
+Baselines à exposition égale (poids fixes, calculés sur le développement) :
+                SPY  IEF     SHY
+expo_kmeans  0.6571  0.2  0.1429
+expo_gmm     0.5219  0.2  0.2781
+
+=== dev ===
+                            ann_return  ann_vol  sharpe  max_drawdown  turnover_annual  avg_risky_weight
+strategy                                                                                                
+K-Means dynamique                0.085    0.107   0.606        -0.231            0.740             0.658
+GMM dynamique                    0.058    0.078   0.489        -0.139            2.927             0.505
+Exposition égale (K-Means)       0.081    0.123   0.492        -0.373            0.267             0.658
+Exposition égale (GMM)           0.070    0.096   0.527        -0.292            0.284             0.523
+60/40                            0.083    0.109   0.581        -0.326            0.290             0.601
+Équipondérée 1/3                 0.060    0.058   0.686        -0.169            0.267             0.334
+Défensive statique               0.059    0.052   0.750        -0.145            0.260             0.301
+Poids calme permanents           0.084    0.132   0.483        -0.396            0.255             0.700
+SPY seul                         0.098    0.201   0.388        -0.552            0.067             1.000
+
+=== train ===
+                            ann_return  ann_vol  sharpe  max_drawdown  turnover_annual  avg_risky_weight
+strategy                                                                                                
+K-Means dynamique                0.087    0.096   0.693        -0.171            0.661             0.656
+GMM dynamique                    0.067    0.077   0.618        -0.109            2.126             0.524
+Exposition égale (K-Means)       0.073    0.119   0.447        -0.373            0.270             0.657
+Exposition égale (GMM)           0.064    0.092   0.477        -0.292            0.287             0.522
+60/40                            0.075    0.104   0.531        -0.326            0.293             0.600
+Équipondérée 1/3                 0.055    0.056   0.622        -0.169            0.271             0.334
+Défensive statique               0.054    0.050   0.679        -0.145            0.265             0.300
+Poids calme permanents           0.076    0.127   0.439        -0.396            0.259             0.700
+SPY seul                         0.088    0.193   0.350        -0.552            0.083             1.000
+
+=== val ===
+                            ann_return  ann_vol  sharpe  max_drawdown  turnover_annual  avg_risky_weight
+strategy                                                                                                
+K-Means dynamique                0.077    0.142   0.405        -0.231            1.054             0.666
+GMM dynamique                    0.021    0.081   0.011        -0.139            6.131             0.430
+Exposition égale (K-Means)       0.113    0.141   0.656        -0.216            0.252             0.659
+Exposition égale (GMM)           0.097    0.110   0.703        -0.169            0.275             0.524
+60/40                            0.115    0.124   0.759        -0.189            0.280             0.602
+Équipondérée 1/3                 0.080    0.066   0.913        -0.094            0.250             0.335
+Défensive statique               0.079    0.059   1.005        -0.081            0.240             0.302
+Poids calme permanents           0.117    0.151   0.643        -0.231            0.237             0.701
+SPY seul                         0.140    0.228   0.526        -0.337            0.000             1.000
+
+=== test ===
+                            ann_return  ann_vol  sharpe  max_drawdown  turnover_annual  avg_risky_weight
+strategy                                                                                                
+K-Means dynamique                0.077    0.120   0.476        -0.252            1.183             0.680
+GMM dynamique                    0.061    0.082   0.505        -0.181            3.231             0.495
+Exposition égale (K-Means)       0.093    0.115   0.639        -0.201            0.179             0.659
+Exposition égale (GMM)           0.076    0.092   0.609        -0.175            0.206             0.523
+60/40                            0.078    0.109   0.536        -0.213            0.176             0.602
+Équipondérée 1/3                 0.048    0.067   0.413        -0.155            0.190             0.335
+Défensive statique               0.041    0.064   0.324        -0.157            0.180             0.301
+Poids calme permanents           0.099    0.122   0.646        -0.209            0.163             0.701
+SPY seul                         0.144    0.171   0.724        -0.245            0.000             1.000
+
+=== Écarts de Sharpe (bootstrap par blocs, intervalle à 95 %) ===
+period          strategy                  reference   diff  ci_low  ci_high  share_positive
+   dev K-Means dynamique Exposition égale (K-Means)  0.114  -0.158    0.427           0.771
+   dev K-Means dynamique                      60/40  0.025  -0.266    0.360           0.554
+   dev     GMM dynamique     Exposition égale (GMM) -0.037  -0.475    0.410           0.414
+   dev     GMM dynamique                      60/40 -0.092  -0.543    0.369           0.324
+ train K-Means dynamique Exposition égale (K-Means)  0.247  -0.106    0.603           0.903
+ train K-Means dynamique                      60/40  0.162  -0.219    0.536           0.766
+ train     GMM dynamique     Exposition égale (GMM)  0.142  -0.365    0.643           0.697
+ train     GMM dynamique                      60/40  0.087  -0.434    0.611           0.612
+   val K-Means dynamique Exposition égale (K-Means) -0.251  -0.592   -0.002           0.023
+   val K-Means dynamique                      60/40 -0.355  -0.722   -0.053           0.007
+   val     GMM dynamique     Exposition égale (GMM) -0.691  -1.662    0.270           0.073
+   val     GMM dynamique                      60/40 -0.748  -1.756    0.218           0.061
+  test K-Means dynamique Exposition égale (K-Means) -0.163  -0.391    0.004           0.033
+  test K-Means dynamique                      60/40 -0.060  -0.316    0.152           0.324
+  test     GMM dynamique     Exposition égale (GMM) -0.105  -0.718    0.476           0.357
+  test     GMM dynamique                      60/40 -0.031  -0.649    0.547           0.448
+
+=== Mois passés en retrait (régime agité à la décision) ===
+               mois  retraits_utiles  rendement_moyen_SPY
+model  period                                            
+gmm    dev       54             20.0                0.013
+       test      19              8.0                0.015
+kmeans dev       12              5.0                0.003
+       test       2              0.0                0.077
+
+Fichiers écrits dans ./data/outputs

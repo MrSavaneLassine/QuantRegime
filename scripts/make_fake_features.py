@@ -1,5 +1,5 @@
 """Génère des données SYNTHÉTIQUES (3 régimes cachés) pour tester le pipeline
-avant que Datouni livre les vraies données. À ne jamais utiliser pour le rapport.
+et les tests automatisés. À ne jamais utiliser pour le rapport.
 
     python scripts/make_fake_features.py --out data/fake
 """

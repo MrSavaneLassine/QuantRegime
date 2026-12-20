@@ -2,7 +2,7 @@
 
 Contrat d'interface (figé) : colonnes exactement `ret_63d`, `vol_21d`, `drawdown`,
 index nommé `date`. Les noms ne changent pas même si les fenêtres changent
-(robustesse), pour ne pas casser le code de Lassine et Koudouss.
+(robustesse), pour ne pas casser les modèles ni le backtest.
 """
 import numpy as np
 import pandas as pd

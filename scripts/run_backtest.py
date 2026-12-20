@@ -1,124 +1,120 @@
-# scripts/run_backtest.py
+"""Backtest de toutes les stratégies, avec ou sans la période de test.
 
+    python scripts/run_backtest.py            # développement seulement  -> *_dev.csv
+    python scripts/run_backtest.py --final    # développement + test final, protocole gelé
 
-"""Usage :
-    python -m scripts.run_backtest            # développement seulement
-    python -m scripts.run_backtest --final    # + test final (UNE fois, règle figée)
+Au premier --final, l'empreinte des paramètres est enregistrée dans data/outputs/gel_protocole.json.
+Si le config change ensuite, --final est refusé : le test ne doit pas servir à régler un paramètre.
 """
 import argparse
+import json
 import sys
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pandas as pd
 
-from src.allocation import baseline_weights, regimes_to_weights
-from src.backtest import backtest
-from src.config import ROOT, load_config
-from src.metrics import compute_metrics
+from src.backtest import rebalance_mask
+from src.config import FROZEN_SECTIONS, get_path, load_config, protocol_hash
+from src.metrics import bootstrap_sharpe_diff
+from src.pipeline import evaluate_regimes, load_prices, load_regimes, period_masks
+from src.regime_analysis import decisions_table
+from src.strategies import MODELS, NAMES
 
 
-def main(final=False, config_path=None):
+def check_freeze(cfg, out, force=False):
+    """Crée le gel au premier test final ; refuse ensuite tout config différent."""
+    path, digest = out / "gel_protocole.json", protocol_hash(cfg)
+    if path.exists():
+        frozen = json.loads(path.read_text(encoding="utf-8"))
+        if frozen["sha256"] == digest:
+            print(f"Protocole gelé le {frozen['date_gel']} : config inchangé, reproduction à l'identique.")
+            return
+        if not force:
+            raise SystemExit(
+                "REFUS : config.yaml a été modifié depuis le gel du protocole.\n"
+                "Le test final ne doit pas servir à régler un paramètre. Revenir au config gelé, ou\n"
+                "relancer avec --force en signalant dans le rapport que le résultat est exploratoire.")
+        print("ATTENTION : config différent du gel, résultat EXPLORATOIRE.")
+        return
+    path.write_text(json.dumps({"date_gel": datetime.now().strftime("%Y-%m-%d %H:%M"), "sha256": digest,
+                                "sections": FROZEN_SECTIONS}, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"Protocole gelé : empreinte {digest[:12]}...")
 
-    ## on lit config.yaml et on extrait les données dont on a besoin
+
+def sharpe_differences(results, cfg, masks):
+    """Chaque stratégie dynamique contre sa baseline à exposition égale, puis contre le 60/40."""
+    b, rows = cfg["backtest"], []
+    for period, sel in masks.items():
+        for m in MODELS:
+            for ref in (f"expo_{m}", "baseline"):
+                d = bootstrap_sharpe_diff(results[f"strat_{m}"].loc[sel, "net_ret"], results[ref].loc[sel, "net_ret"],
+                                          b["risk_free"], seed=cfg["seed"], **b["bootstrap"])
+                rows.append({"period": period, "strategy": f"strat_{m}", "reference": ref, **d})
+    return pd.DataFrame(rows)
+
+
+def main(final=False, force=False, config_path=None):
     cfg = load_config(config_path)
-    bt_cfg = cfg["backtest"]
-    assets = list(cfg["data"]["tickers"])                                         # MODIF : tickers est dans data:
-    test_start = pd.Timestamp(cfg["split"]["val_end"]) + pd.Timedelta(days=1)     # MODIF : le test commence le lendemain de val_end
-    train_end = pd.Timestamp(cfg["split"]["train_end"])
-    val_end = pd.Timestamp(cfg["split"]["val_end"])
-    rules_by_k = {int(k): {int(r): w for r, w in rule.items()}
-                  for k, rule in cfg["allocation_rule"].items()}
-    # MODIF : les lignes ks / assert / rules qui étaient ici sont déplacées plus bas (étape 2b)
-   
-    # 1) Prix
-    ## [assets] force l'ordre des colonnes (SPY,IEF,SHY) et sort_index range les dates par ordre chronologique
-    prices = pd.read_parquet(ROOT / "data/processed/prices.parquet")[assets].sort_index()
+    out = get_path(cfg, "outputs_dir")
+    prices, regimes = load_prices(cfg), load_regimes(cfg)
+    if final:
+        check_freeze(cfg, out, force)
+    results, metrics, matched = evaluate_regimes(prices, regimes, cfg, final)
+    index = next(iter(results.values())).index
+    masks = period_masks(index, cfg)
+    b = cfg["backtest"]
 
-    # 2) Régimes (colonne "regime" uniquement -> Series)
-    ## on construit un dictionnaire {"kmeans": Series, "gmm": Series}, ["regime"] isole une series
-    ## regimes est un dictionnaire de regimes, les index sont les dates et les colonnes les valeurs des regimes
-    regimes = {}
-    for name in ["kmeans", "gmm"]:
-        regimes[name] = pd.read_csv(
-            ROOT / f"data/outputs/regimes_{name}.csv",
-            parse_dates=["date"], index_col="date")["regime"].sort_index()
+    print(f"Période   : {index[0].date()} au {index[-1].date()} ({len(index)} jours), "
+          f"mode {'FINAL (développement + test)' if final else 'développement seulement'}")
+    print(f"Régimes   : k = { {m: r.attrs['k'] for m, r in regimes.items()} }")
+    print(f"Hypothèses: signal t+{b['lag']}, rebalancement {b['rebalance']}, {b['cost_bps']} bps, rf = {b['risk_free']:.0%}")
+    print("\nBaselines à exposition égale (poids fixes, calculés sur le développement) :")
+    mt = pd.DataFrame(matched).T
+    print(mt.round(4).to_string())
 
-        # 2b) MODIF : le k de chaque modèle est lu dans les fichiers de Lassine, puis on prend la règle correspondante
-    ks = {m: int(r.max()) + 1 for m, r in regimes.items()}
-    for m, k in ks.items():
-        assert k in rules_by_k, f"[{m}] pas de règle pour k = {k} dans config.yaml"
-        assert set(regimes[m].unique()) <= set(range(k)), f"[{m}] régimes non numérotés de 0 à k-1"
-    rules = {m: rules_by_k[k] for m, k in ks.items()}
-    print("k par modèle :", ks)
+    suffix = "" if final else "_dev"
+    pd.DataFrame({k: r["value"] for k, r in results.items()}).rename_axis("date").to_csv(
+        out / f"backtest_results{suffix}.csv")
+    risky = cfg["data"]["tickers_risky"]
+    pd.DataFrame({k: r[f"w_{risky}"] for k, r in results.items()}).rename_axis("date").to_csv(
+        out / f"exposure_risky{suffix}.csv")
+    metrics.to_csv(out / f"metrics{suffix}.csv", index=False)
+    mt.rename_axis("strategy").to_csv(out / "exposure_matched_weights.csv")
+    net = pd.DataFrame({k: r["net_ret"] for k, r in results.items()})
+    yearly = (1 + net).groupby(net.index.year).prod() - 1
+    yearly = yearly[net.groupby(net.index.year).size() > 20]          # 2005 ne compte qu'un jour
+    yearly.rename_axis("year").to_csv(out / f"yearly_returns{suffix}.csv")
+    diff = sharpe_differences(results, cfg, masks)
+    diff.to_csv(out / f"sharpe_diff{suffix}.csv", index=False)
 
-    # 3) Même période pour TOUTES les stratégies
+    rows = []
+    for m, r in regimes.items():
+        d = decisions_table(r.loc[index], prices, rebalance_mask(index, b["rebalance"]), risky)
+        rows.append(d.assign(model=m, period=["dev" if x <= pd.Timestamp(cfg["split"]["val_end"]) else "test"
+                                              for x in d.index]))
+    dec = pd.concat(rows)
+    dec.to_csv(out / f"decisions{suffix}.csv")
 
-    ## intersection garde les dates presentes partout, que ce soit dans kmean ou gmm
-    ## sans --final on coupe avant test_start
-    common = prices.index
-    for r in regimes.values():
-        common = common.intersection(r.index)
-    if not final:
-        common = common[common < test_start]          # test final non consulté
-    
-    ## prices.loc[common] raccourcit les prix pour qu'ils collent a la periode
-    prices = prices.loc[common]
-    print(f"Période : {common.min().date()} -> {common.max().date()} ({len(common)} jours)"
-          f" | mode = {'FINAL (dev + test)' if final else 'développement seulement'}")
-
-    # 4) Poids cibles
-    
-    ## j'aurais un dict de {"strategie_kmeans":dataframe de poids} et un de {"strategie_gmm",dataframe de poids associés}
-    weights = {f"strat_{n}": regimes_to_weights(r.loc[common], rules[n], assets)
-               for n, r in regimes.items()}
-    weights["baseline"] = baseline_weights(common, cfg["baseline_weights"]["main"], assets)
-    weights["spy_only"] = baseline_weights(common, cfg["baseline_weights"]["spy_only"], assets)
-    weights["equal_weight"] = baseline_weights(common, cfg["baseline_weights"]["equal_weight"], assets)
-    weights["defensive"] = baseline_weights(common, cfg["baseline_weights"]["defensive"], assets)
-    weights["calm_static"] = baseline_weights(common, cfg["baseline_weights"]["calm_static"], assets)
-
-
-
-    ## On ajoute deux autres clé qui represente les poids pour la baseline et pour la strategie de SPY only
-    
-    # 5) Backtest : mêmes coûts, même lag, même fréquence pour tout le monde
-    results, rows = {}, []
-    ## weights.item() est une liste de [(clé,valeur)] pour chaque element de notre dictionnaire
-    ## pour chaque item on calcule le backtest
-    ## et pour chaque item on garde la liste de valeur de notre portefeuille
-    for name, w in weights.items():
-        bt = backtest(prices, w, cost_bps=bt_cfg["cost_bps"], lag=bt_cfg["lag"],
-                      freq=bt_cfg["rebalance"])
-        results[name] = bt["value"]
-        # MODIF : dev (train + val), train et val séparés ; test seulement avec --final
-        periods = [
-            ("dev",   bt.index < test_start),
-            ("train", bt.index <= train_end),
-            ("val",   (bt.index > train_end) & (bt.index <= val_end)),
-        ]
-        if final:
-            periods.append(("test", bt.index >= test_start))
-        for label, sel in periods:
-            assert sel.any(), f"période {label} vide pour {name}"   # MODIF : garde-fou
-            sub = bt[sel]
-            ## **compute_metrics() est un deballage de dictionnaire. il insere les 5 clés de compute_metrics dans la ligne a cote de strategy et period
-            rows.append({"strategy": name, "period": label,
-                         **compute_metrics(sub["net_ret"], sub["turnover"], bt_cfg["risk_free"])})   # MODIF : risk_free au lieu de rf_annual
-
-    # 6) Écriture
-    out = ROOT / "data/outputs"
-    out.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame(results).rename_axis("date").to_csv(out / "backtest_results.csv")
-    metrics = pd.DataFrame(rows)
-    metrics.to_csv(out / "metrics.csv", index=False)
-    print(metrics.round(3).to_string(index=False))
+    for period in masks:
+        t = metrics[metrics["period"] == period].drop(columns="period").set_index("strategy")
+        print(f"\n=== {period} ===")
+        print(t.rename(index=NAMES).round(3).to_string())
+    print("\n=== Écarts de Sharpe (bootstrap par blocs, intervalle à 95 %) ===")
+    print(diff.replace(NAMES).round(3).to_string(index=False))
+    print("\n=== Mois passés en retrait (régime agité à la décision) ===")
+    ex = dec[dec["useful_exit"].notna()]
+    print(ex.groupby(["model", "period"]).agg(mois=("regime", "size"), retraits_utiles=("useful_exit", "sum"),
+                                              rendement_moyen_SPY=(f"next_{risky}", "mean")).round(3).to_string())
+    print(f"\nFichiers écrits dans {out}")
     return metrics
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--final", action="store_true",
-                    help="inclut la période de test (une seule fois, règle figée)")
-    main(final=ap.parse_args().final)
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--final", action="store_true", help="inclut la période de test (protocole gelé)")
+    ap.add_argument("--force", action="store_true", help="test malgré un config modifié (résultat exploratoire)")
+    a = ap.parse_args()
+    main(a.final, a.force)

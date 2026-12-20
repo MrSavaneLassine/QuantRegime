@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# données synthétiques de test
+data/fake/
+data/fake_out/
+
+# secrets et éditeurs
+.env
+.streamlit/secrets.toml
+.vscode/
+.idea/
+.DS_Store
+
+# fichiers intermédiaires LaTeX
+report/*.aux
+report/*.log
+report/*.out
+report/*.toc
+report/*.fls
+report/*.fdb_latexmk

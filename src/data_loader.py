@@ -11,7 +11,7 @@ def download_raw(cfg):
     raw_dir = get_path(cfg, "raw_dir")
     raw_dir.mkdir(parents=True, exist_ok=True)
 
-    data = yf.download( 
+    data = yf.download(
         d["tickers"],
         start=d["start"],
         end=d["end"],              # date de fin exclue
@@ -19,7 +19,7 @@ def download_raw(cfg):
     )
 
     # On n'écrit JAMAIS un fichier vide ou incomplet : sinon les relances
-    # croiraient que les données existent déjà et ne retélécharge­raient rien.
+    # croiraient que les données existent déjà et ne retéléchargeraient rien.
     if data.empty:
         raise RuntimeError(
             "Téléchargement échoué (aucune donnée reçue). Vérifie la connexion "
