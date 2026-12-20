@@ -31,7 +31,7 @@ python scripts/run_models.py --config config.example.yaml \
 
 # B. Vrai run (quand features.parquet est livré)
 python scripts/run_models.py                               # lit config.yaml, data/processed/, écrit data/outputs/
-streamlit run app/app.py                                   # ou ouvrir directement la page 2_Regimes
+python -m streamlit run app/app.py                                  # ou ouvrir directement la page 2_Regimes
 ```
 
 Ne commite pas `data/fake/` ni `data/fake_out/`.
