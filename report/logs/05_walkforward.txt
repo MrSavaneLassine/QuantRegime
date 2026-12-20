@@ -1,7 +1,13 @@
 Commande : python scripts/run_walkforward.py
+<<<<<<< HEAD
 Date     : 2026-12-20 17:39
 Python   : 3.13.18 (Linux)
 Durée    : 5.9 s
+=======
+Date     : 2026-12-20 18:15
+Python   : 3.14.0 (Windows)
+Durée    : 23.2 s
+>>>>>>> 9784962db2e1f69067795cc776ee6cdab8244331
 Résultat : OK
 --------------------------------------------------------------------------------
 Plis : 2012 à 2020, fenêtre d'entraînement croissante

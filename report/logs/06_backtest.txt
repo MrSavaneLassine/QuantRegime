@@ -1,7 +1,13 @@
 Commande : python scripts/run_backtest.py --final
+<<<<<<< HEAD
 Date     : 2026-12-20 17:39
 Python   : 3.13.18 (Linux)
 Durée    : 4.2 s
+=======
+Date     : 2026-12-20 18:15
+Python   : 3.14.0 (Windows)
+Durée    : 16.1 s
+>>>>>>> 9784962db2e1f69067795cc776ee6cdab8244331
 Résultat : OK
 --------------------------------------------------------------------------------
 Protocole gelé le 2026-12-20 17:31 : config inchangé, reproduction à l'identique.
@@ -93,4 +99,8 @@ gmm    dev       54             20.0                0.013
 kmeans dev       12              5.0                0.003
        test       2              0.0                0.077
 
+<<<<<<< HEAD
 Fichiers écrits dans ./data/outputs
+=======
+Fichiers écrits dans .\data\outputs
+>>>>>>> 9784962db2e1f69067795cc776ee6cdab8244331
