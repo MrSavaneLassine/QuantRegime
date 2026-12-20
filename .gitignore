@@ -6,6 +6,11 @@ __pycache__/
 .venv/
 venv/
 
+# copies de sauvegarde manuelles (jamais à versionner)
+outputs_backup/
+logs_backup/
+ml_venv/
+
 # données synthétiques de test
 data/fake/
 data/fake_out/
