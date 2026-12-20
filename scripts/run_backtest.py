@@ -26,6 +26,8 @@ def main(final=False, config_path=None):
     bt_cfg = cfg["backtest"]
     assets = list(cfg["data"]["tickers"])                                         # MODIF : tickers est dans data:
     test_start = pd.Timestamp(cfg["split"]["val_end"]) + pd.Timedelta(days=1)     # MODIF : le test commence le lendemain de val_end
+    train_end = pd.Timestamp(cfg["split"]["train_end"])
+    val_end = pd.Timestamp(cfg["split"]["val_end"])
     rules_by_k = {int(k): {int(r): w for r, w in rule.items()}
                   for k, rule in cfg["allocation_rule"].items()}
     # MODIF : les lignes ks / assert / rules qui étaient ici sont déplacées plus bas (étape 2b)
@@ -90,10 +92,16 @@ def main(final=False, config_path=None):
         bt = backtest(prices, w, cost_bps=bt_cfg["cost_bps"], lag=bt_cfg["lag"],
                       freq=bt_cfg["rebalance"])
         results[name] = bt["value"]
-        periods = [("dev", bt.index < test_start)]
+        # MODIF : dev (train + val), train et val séparés ; test seulement avec --final
+        periods = [
+            ("dev",   bt.index < test_start),
+            ("train", bt.index <= train_end),
+            ("val",   (bt.index > train_end) & (bt.index <= val_end)),
+        ]
         if final:
             periods.append(("test", bt.index >= test_start))
         for label, sel in periods:
+            assert sel.any(), f"période {label} vide pour {name}"   # MODIF : garde-fou
             sub = bt[sel]
             ## **compute_metrics() est un deballage de dictionnaire. il insere les 5 clés de compute_metrics dans la ligne a cote de strategy et period
             rows.append({"strategy": name, "period": label,
