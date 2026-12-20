@@ -1,48 +1,59 @@
-"""Point d'entrée : télécharge (si besoin), nettoie, calcule les variables.
+"""Test de troncature : preuve qu'aucune variable n'utilise le futur.
 
-Lancer depuis la racine du dépôt :  python scripts/run_data.py
-Produit : data/processed/prices.parquet et data/processed/features.parquet
+Principe : pour une date t, on coupe les prix après t, on recalcule les variables,
+et la valeur à t doit être IDENTIQUE à celle obtenue avec toutes les données.
+Si une variable regardait le futur, elle changerait quand on le supprime.
+
+Lancer depuis la racine :  python scripts/check_truncation.py
 """
 import sys
 from pathlib import Path
 
-# permet "from src... import ..." quand on lance le script depuis scripts/
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import numpy as np
+import pandas as pd
+
 from src.config import load_config, get_path
-from src.data_loader import (
-    download_raw, load_raw, quality_report, clean_prices, save_prices,
-)
 from src.features import build_features
-from src.split import describe_split
+
+
+def truncation_test(prices, cfg, build_fn=build_features, n_dates=30, seed=None, verbose=True):
+    """Retourne True si, pour n_dates dates tirées au hasard, aucune variable ne change."""
+    seed = cfg["seed"] if seed is None else seed
+    full = build_fn(prices, cfg)
+    rng = np.random.default_rng(seed)
+
+    # dates tirées dans l'ensemble disponible + les deux extrémités (cas limites)
+    candidates = full.index[1:-1]
+    picked = list(rng.choice(candidates, size=min(n_dates, len(candidates)), replace=False))
+    picked += [full.index[0], full.index[-1]]
+
+    failures = []
+    for t in picked:
+        t = pd.Timestamp(t)
+        truncated = build_fn(prices.loc[:t], cfg)
+        if t not in truncated.index:
+            failures.append((t, "date absente après troncature"))
+            continue
+        if not np.allclose(truncated.loc[t].values, full.loc[t].values, rtol=0, atol=1e-12):
+            diff = (truncated.loc[t] - full.loc[t]).abs().to_dict()
+            failures.append((t, diff))
+
+    ok = not failures
+    if verbose:
+        print(f"Test de troncature : {len(picked)} dates testées, "
+              f"{len(failures)} échec(s) -> {'OK, aucune fuite' if ok else 'FUITE DÉTECTÉE'}")
+        for t, why in failures[:5]:
+            print("  ", t.date(), why)
+    return ok
 
 
 def main():
     cfg = load_config()
-    tickers = cfg["data"]["tickers"]
-
-    raw_path = get_path(cfg, "raw_dir") / cfg["data"]["raw_file"]
-    if not raw_path.exists():
-        download_raw(cfg)
-
-    raw = load_raw(cfg)
-
-    print("\n=== Contrôle qualité (données brutes) ===")
-    print(quality_report(raw["Close"][tickers]).to_string())
-
-    prices = clean_prices(raw, tickers)
-    print(f"\nPrix nettoyés : {prices.shape[0]} dates, "
-          f"du {prices.index[0].date()} au {prices.index[-1].date()}")
-    save_prices(cfg, prices)
-
-    feats = build_features(prices, cfg)
-    out = get_path(cfg, "processed_dir") / "features.parquet"
-    feats.to_parquet(out)
-    print(f"\nVariables : {feats.shape[0]} dates, "
-          f"du {feats.index[0].date()} au {feats.index[-1].date()} -> {out}")
-
-    print("\n=== Découpage chronologique ===")
-    print(describe_split(feats, cfg).to_string(index=False))
+    prices = pd.read_parquet(get_path(cfg, "processed_dir") / "prices.parquet")
+    ok = truncation_test(prices, cfg)
+    sys.exit(0 if ok else 1)
 
 
 if __name__ == "__main__":
