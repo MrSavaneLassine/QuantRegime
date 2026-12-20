@@ -73,6 +73,12 @@ def main(final=False, config_path=None):
                for n, r in regimes.items()}
     weights["baseline"] = baseline_weights(common, cfg["baseline_weights"]["main"], assets)
     weights["spy_only"] = baseline_weights(common, cfg["baseline_weights"]["spy_only"], assets)
+    weights["equal_weight"] = baseline_weights(common, cfg["baseline_weights"]["equal_weight"], assets)
+    weights["defensive"] = baseline_weights(common, cfg["baseline_weights"]["defensive"], assets)
+    weights["calm_static"] = baseline_weights(common, cfg["baseline_weights"]["calm_static"], assets)
+
+
+
     ## On ajoute deux autres clé qui represente les poids pour la baseline et pour la strategie de SPY only
     
     # 5) Backtest : mêmes coûts, même lag, même fréquence pour tout le monde
