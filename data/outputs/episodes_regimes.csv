@@ -1,17 +1,14 @@
-episode,n_days,regime,share,model
-Crise financière 2008,146,0,0.06164383561643835,kmeans
-Crise financière 2008,146,1,0.9383561643835616,kmeans
-Covid 2020,52,0,0.2692307692307692,kmeans
-Covid 2020,52,1,0.7307692307692307,kmeans
-Inflation et hausse des taux 2022,209,0,0.8038277511961722,kmeans
-Inflation et hausse des taux 2022,209,1,0.19617224880382775,kmeans
-Année calme 2017,251,0,1.0,kmeans
-Crise financière 2008,146,1,0.07534246575342465,gmm
-Crise financière 2008,146,2,0.9246575342465754,gmm
-Covid 2020,52,0,0.07692307692307693,gmm
-Covid 2020,52,1,0.19230769230769232,gmm
-Covid 2020,52,2,0.7307692307692307,gmm
-Inflation et hausse des taux 2022,209,0,0.0430622009569378,gmm
-Inflation et hausse des taux 2022,209,1,0.8133971291866029,gmm
-Inflation et hausse des taux 2022,209,2,0.14354066985645933,gmm
-Année calme 2017,251,0,1.0,gmm
+episode,n_days,regime,share,model,period
+Crise financière 2008,130,0,0.06923076923076923,kmeans,dev
+Crise financière 2008,130,1,0.9307692307692308,kmeans,dev
+Covid-19,51,0,0.2549019607843137,kmeans,dev
+Covid-19,51,1,0.7450980392156863,kmeans,dev
+Hausse des taux 2022,251,0,0.8207171314741036,kmeans,test
+Hausse des taux 2022,251,1,0.17928286852589642,kmeans,test
+Année calme 2017,251,0,1.0,kmeans,dev
+Crise financière 2008,130,1,1.0,gmm,dev
+Covid-19,51,0,0.0784313725490196,gmm,dev
+Covid-19,51,1,0.9215686274509803,gmm,dev
+Hausse des taux 2022,251,0,0.15139442231075698,gmm,test
+Hausse des taux 2022,251,1,0.848605577689243,gmm,test
+Année calme 2017,251,0,1.0,gmm,dev

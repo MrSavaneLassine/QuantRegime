@@ -1,0 +1,53 @@
+Commande : python scripts/run_models.py
+Date     : 2026-12-20 18:14
+Python   : 3.14.0 (Windows)
+Durée    : 12.4 s
+Résultat : OK
+--------------------------------------------------------------------------------
+Variables : ['ret_63d', 'vol_21d', 'drawdown']
+Train 3021 j | Validation 756 j | Test 1255 j
+K-Means : k = 2
+GMM : k = 2, covariance = full
+
+=== Choix de k : K-Means ===
+ k  inertia_train  silhouette_train  silhouette_val  min_share_val  stability_ari
+ 2       4544.083             0.723           0.697          0.073          0.940
+ 3       2986.702             0.518           0.470          0.041          0.919
+ 4       2220.490             0.537           0.485          0.021          0.969
+
+=== Choix de k : GMM ===
+ k covariance_type  bic_train  aic_train  loglik_val  silhouette_val  min_share_val  stability_ari
+ 2            full  12094.153  11979.900      -3.105           0.363          0.337          0.767
+ 2            diag  14361.669  14283.496      -3.282           0.371          0.397          0.730
+ 3            full  10346.104  10171.717      -2.501           0.268          0.075          0.600
+ 3            diag  11685.095  11564.828      -2.737           0.312          0.066          0.955
+ 4            full  10004.577   9770.057      -3.413           0.271          0.011          0.693
+ 4            diag  11267.447  11105.087      -2.865           0.300          0.021          0.946
+
+=== Profils des régimes (développement) ===
+ model label  n_days  share  ret_63d_mean  vol_21d_mean  drawdown_mean  ann_return  ann_vol
+kmeans calme    3528  0.934         0.038         0.136         -0.037       0.146    0.149
+kmeans agité     249  0.066        -0.146         0.510         -0.317      -0.348    0.546
+   gmm calme    2742  0.726         0.045         0.113         -0.016       0.185    0.118
+   gmm agité    1035  0.274        -0.024         0.289         -0.161      -0.077    0.332
+
+=== Erreurs et cas difficiles ===
+                      metric     value
+                    k_kmeans         2
+                       k_gmm         2
+              gmm_covariance      full
+       ari_kmeans_vs_gmm_dev   0.22083
+        same_label_share_dev  0.791898
+  kmeans_ambiguous_share_dev   0.02224
+gmm_low_confidence_share_dev  0.019063
+
+=== Importance par permutation ===
+ feature  share_changed_mean  share_changed_std  model
+drawdown               0.047              0.002 kmeans
+ vol_21d               0.045              0.001 kmeans
+ ret_63d               0.021              0.002 kmeans
+drawdown               0.288              0.003    gmm
+ vol_21d               0.173              0.003    gmm
+ ret_63d               0.147              0.004    gmm
+
+Fichiers écrits dans .\data\outputs

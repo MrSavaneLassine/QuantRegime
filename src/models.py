@@ -2,7 +2,7 @@
 
 Principes anti-fuite appliqués ici :
   * le découpage train / validation / test est chronologique ;
-  * le scaler ET le modèle sont ajustés(fit) uniquement sur le train ;
+  * le scaler ET le modèle sont ajustés (fit) uniquement sur le train ;
   * validation et test sont seulement *transformés / prédits* avec ce qui a été
     appris sur le train (aucun réajustement) ;
   * le régime à la date t ne dépend que des variables à la date t
@@ -24,9 +24,9 @@ from sklearn.mixture import GaussianMixture
 from sklearn.preprocessing import StandardScaler
 
 DEFAULT_FEATURES = ["ret_63d", "vol_21d", "drawdown"]
-#ret_63d = rendement sur 63 jours (≈ 3 mois)
-#vol_21d = volatilité sur 21 jours (≈ 1 mois)
-#drawdown = drawdown sur 63 jours (≈ 3 mois)
+# ret_63d  = rendement sur 63 jours (environ 3 mois)
+# vol_21d  = volatilité annualisée sur 21 jours (environ 1 mois)
+# drawdown = écart au plus haut des 252 derniers jours (environ 1 an)
 DEFAULT_VOL_COL = "vol_21d"
 REGIME_LABELS = {
     2: ["calme", "agité"],
@@ -234,7 +234,7 @@ def choose_k_kmeans(table: pd.DataFrame, min_share=0.05, k_override=None) -> int
     return int(ok.loc[ok["silhouette_val"].fillna(-np.inf).idxmax(), "k"])
 
 
-def choose_gmm(table: pd.DataFrame, min_share=0.03, k_override=None, cov_override=None):
+def choose_gmm(table: pd.DataFrame, min_share=0.05, k_override=None, cov_override=None):
     """Règle : parmi les modèles dont chaque composante pèse au moins `min_share`
     de la validation, on prend le BIC (train) le plus bas. Retourne (k, covariance)."""
     t = table if not k_override else table[table["k"] == int(k_override)]

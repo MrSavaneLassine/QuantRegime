@@ -1,7 +1,7 @@
 """Interprétation des régimes, analyse des erreurs et des cas difficiles.
 
-Toutes les fonctions sont descriptives : elles
-n'ajustent aucun modèle sur les données qu'on leur donne.
+Toutes les fonctions sont descriptives : elles n'ajustent
+aucun modèle sur les données qu'on leur donne.
 """
 from __future__ import annotations
 
@@ -9,12 +9,10 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import adjusted_rand_score
 
-DEFAULT_EPISODES = {
-    "Crise financière 2008": ("2008-09-01", "2009-03-31"),
-    "Covid 2020": ("2020-02-15", "2020-04-30"),
-    "Inflation et hausse des taux 2022": ("2022-01-01", "2022-10-31"),
-    "Année calme 2017": ("2017-01-01", "2017-12-31"),
-}
+from src.explore import EPISODES
+
+# mêmes épisodes (et mêmes dates) que l'exploration, plus une année calme comme témoin
+DEFAULT_EPISODES = {**EPISODES, "Année calme 2017": ("2017-01-01", "2017-12-31")}
 
 
 # --- Stabilité dans le temps : transitions rapides ----------------------------
@@ -64,6 +62,22 @@ def episodes_table(regimes: pd.Series, episodes: dict | None = None) -> pd.DataF
         for r, share in sub.value_counts(normalize=True).sort_index().items():
             rows.append({"episode": name, "n_days": len(sub), "regime": int(r), "share": float(share)})
     return pd.DataFrame(rows)
+
+
+# --- Conséquences des décisions ------------------------------------------------
+def decisions_table(regimes: pd.Series, prices: pd.DataFrame, mask: pd.Series,
+                    risky="SPY", refuge="SHY") -> pd.DataFrame:
+    """Une ligne par rebalancement : régime lu à la clôture, puis rendements de l'actif risqué et du
+    refuge jusqu'au rebalancement suivant. Sert à juger APRÈS COUP si un retrait était utile ;
+    ce n'est jamais un signal (les rendements sont postérieurs à la décision)."""
+    dates = regimes.index[mask.reindex(regimes.index).to_numpy()]
+    p = prices.loc[list(dates) + ([regimes.index[-1]] if dates[-1] != regimes.index[-1] else []), [risky, refuge]]
+    nxt = p.shift(-1) / p - 1
+    out = pd.DataFrame({"regime": regimes.loc[dates], f"next_{risky}": nxt[risky].reindex(dates),
+                        f"next_{refuge}": nxt[refuge].reindex(dates)}).dropna()
+    out["useful_exit"] = np.where(out["regime"] == regimes.max(), out[f"next_{risky}"] < out[f"next_{refuge}"], np.nan)
+    out.index.name = "date"
+    return out
 
 
 # --- Jours difficiles à classer ----------------------------------------------

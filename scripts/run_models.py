@@ -1,11 +1,11 @@
 """Entraîne K-Means et GMM sur le train, prédit validation et test, écrit les
-fichiers d'échange pour Koudouss et les tables d'interprétation.
+fichiers d'échange du backtest et les tables d'interprétation.
 
 Usage (depuis la racine du dépôt) :
     python scripts/run_models.py
     python scripts/run_models.py --features data/fake/features.parquet --prices data/fake/prices.parquet --out data/fake_out
-    # Bonus CAC 40 : appliquer les modèles figés à d'autres variables
-    python scripts/run_models.py --apply data/processed/features_cac.parquet --suffix cac
+    # appliquer les modèles figés, sans réajustement, aux variables d'un autre actif
+    python scripts/run_models.py --apply chemin/features_autre.parquet --suffix autre
 """
 from __future__ import annotations
 
@@ -16,13 +16,13 @@ from pathlib import Path
 
 import joblib
 import pandas as pd
-import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src import models as M                       # noqa: E402
 from src import regime_analysis as A              # noqa: E402
+from src.config import load_config                # noqa: E402
 
 
 def _log(verbose, *a):
@@ -66,9 +66,8 @@ def run(cfg: dict, features: pd.DataFrame, prices: pd.DataFrame | None = None,
 
     # ---------------- GMM ----------------
     tab_gmm = M.evaluate_gmm(train, val, ks, cov_types, seed, cols, vol_col)
-    k_gm, cov_gm = M.choose_gmm(tab_gmm, min(min_share, 0.03), mc.get("k_final_gmm") or mc.get("k_final"),
+    k_gm, cov_gm = M.choose_gmm(tab_gmm, min_share, mc.get("k_final_gmm") or mc.get("k_final"),
                                 mc.get("gmm_covariance_final"))
-    k_gm=2
     gm = M.fit_gmm(train, k_gm, seed, cov_gm, cols, vol_col)               # <- train uniquement
     _log(verbose, f"GMM : k = {k_gm}, covariance = {cov_gm}")
 
@@ -111,6 +110,7 @@ def run(cfg: dict, features: pd.DataFrame, prices: pd.DataFrame | None = None,
 
     ep = pd.concat([A.episodes_table(fr_km["regime"], None).assign(model="kmeans"),
                     A.episodes_table(fr_gm["regime"], None).assign(model="gmm")])
+    ep["period"] = ["test" if A.DEFAULT_EPISODES[e][0] > cfg["split"]["val_end"] else "dev" for e in ep["episode"]]
     ep.to_csv(out / "episodes_regimes.csv", index=False)
 
     perm = pd.concat([A.permutation_impact(km, dev, n_perm, seed).assign(model="kmeans"),
@@ -122,14 +122,23 @@ def run(cfg: dict, features: pd.DataFrame, prices: pd.DataFrame | None = None,
         "train": [str(train.index[0].date()), str(train.index[-1].date())],
         "val": [str(val.index[0].date()), str(val.index[-1].date())],
         "test": [str(test.index[0].date()), str(test.index[-1].date())] if len(test) else None},
-        indent=2, ensure_ascii=False))
-    _log(verbose, f"Fichiers écrits dans {out}/")
+        indent=2, ensure_ascii=False), encoding="utf-8")
+    if verbose:
+        pd.set_option("display.width", 200, "display.max_columns", 30)
+        print("\n=== Choix de k : K-Means ===\n" + tab_km.round(3).to_string(index=False))
+        print("\n=== Choix de k : GMM ===\n" + tab_gmm.round(3).to_string(index=False))
+        print("\n=== Profils des régimes (développement) ===")
+        print(profiles[["model", "label", "n_days", "share"] + [f"{c}_mean" for c in cols]
+                       + [c for c in ("ann_return", "ann_vol") if c in profiles]].round(3).to_string(index=False))
+        print("\n=== Erreurs et cas difficiles ===\n" + summary.to_string(index=False))
+        print("\n=== Importance par permutation ===\n" + perm.round(3).to_string(index=False))
+    _log(verbose, f"\nFichiers écrits dans {out}")
     return {"kmeans": km, "gmm": gm, "tab_kmeans": tab_km, "tab_gmm": tab_gmm, "profiles": profiles,
             "regimes_kmeans": fr_km, "regimes_gmm": fr_gm, "train": train, "val": val, "test": test}
 
 
 def apply_saved(models_dir, features: pd.DataFrame, cfg: dict, out_dir, suffix: str):
-    """Bonus : applique les modèles FIGÉS (scaler et modèle du train) à d'autres variables."""
+    """Applique les modèles FIGÉS (scaler et modèle du train) à d'autres variables."""
     models_dir, out = Path(models_dir), Path(out_dir)
     for name in ("kmeans", "gmm"):
         m = joblib.load(models_dir / f"{name}.joblib")
@@ -144,11 +153,11 @@ def main():
     ap.add_argument("--features", default=str(ROOT / "data/processed/features.parquet"))
     ap.add_argument("--prices", default=str(ROOT / "data/processed/prices.parquet"))
     ap.add_argument("--out", default=str(ROOT / "data/outputs"))
-    ap.add_argument("--apply", default=None, help="features d'un autre actif (bonus CAC 40)")
-    ap.add_argument("--suffix", default="cac")
+    ap.add_argument("--apply", default=None, help="variables d'un autre actif")
+    ap.add_argument("--suffix", default="autre")
     a = ap.parse_args()
 
-    cfg = yaml.safe_load(open(a.config, encoding="utf-8"))
+    cfg = load_config(a.config)
     if a.apply:
         apply_saved(Path(a.out) / "models", pd.read_parquet(a.apply), cfg, a.out, a.suffix)
         return

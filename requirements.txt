@@ -7,4 +7,3 @@ joblib==1.6.0
 plotly==7.2.0
 streamlit==1.67.0
 yfinance==1.4.1
-matplotlib==3.10.8

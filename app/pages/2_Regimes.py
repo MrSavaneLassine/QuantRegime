@@ -1,4 +1,4 @@
-"""Page « Régimes de marché » du dashboard (propriétaire : Lassine).
+"""Page « Régimes de marché » du dashboard.
 
 Lit uniquement data/processed/ et data/outputs/ (fichiers produits par scripts/run_models.py).
 """
@@ -16,10 +16,7 @@ from src.models import regime_labels          # noqa: E402
 
 OUT, PROC = ROOT / "data" / "outputs", ROOT / "data" / "processed"
 
-try:
-    st.set_page_config(page_title="Régimes de marché", layout="wide")
-except Exception:
-    pass  # déjà appelé par app.py
+st.set_page_config(page_title="Régimes de marché", layout="wide")
 
 
 @st.cache_data
@@ -57,8 +54,8 @@ if period.startswith("Dév"):
     view = df[df["split"] != "test"]
 elif period == "Test final":
     view = df[df["split"] == "test"]
-    st.warning("Période de TEST FINAL : à n'interpréter qu'une fois la règle d'allocation figée. "
-               "Les régimes y sont prédits par un modèle ajusté uniquement sur le train.")
+    st.warning("Période de test final : "
+               "les régimes y sont prédits par un modèle ajusté uniquement sur le train.")
 else:
     view = df
 
@@ -68,7 +65,7 @@ tabs = st.tabs(["Régimes dans le temps", "Profils des clusters", "Choix de k", 
 with tabs[0]:
     prices = load_series()
     if prices is not None:
-        s = prices.iloc[:, 0]
+        s = prices["SPY"]
         title = f"{s.name} et régimes {model_name}"
     else:
         s = reg[model_name].set_index("date")["regime"].astype(float)
@@ -94,6 +91,15 @@ with tabs[2]:
         else:
             st.plotly_chart(viz.fig_k_selection(t, "bic_train", "covariance_type", "BIC (train), plus bas = mieux"))
         st.dataframe(t.round(3), hide_index=True)
+    wf = load_csv("walkforward_summary.csv")
+    if wf is not None:
+        st.subheader("Validation walk-forward (2012-2020)")
+        st.caption("Neuf plis : ajustement sur tout le passé, évaluation sur l'année suivante. `folds_all_regimes` compte les "
+                   "années où tous les régimes apparaissent ; la silhouette n'est définie que si au moins deux régimes sont présents.")
+        st.dataframe(wf[wf["model"] == code].dropna(axis=1, how="all").round(3), hide_index=True)
+    if code == "gmm":
+        st.info("Le BIC seul choisirait k = 3. L'équipe a retenu k = 2 pour les deux modèles : meilleure silhouette, régimes plus "
+                "souvent observés d'une année à l'autre, même règle d'allocation. k = 3 et k = 4 sont testés en robustesse.")
 
 with tabs[3]:
     ct = load_csv("agreement_matrix.csv", index_col=0)
@@ -121,7 +127,13 @@ with tabs[4]:
     ep = load_csv("episodes_regimes.csv")
     if ep is not None:
         st.subheader("Épisodes atypiques")
-        e = ep[ep["model"] == code].pivot(index="episode", columns="regime", values="share").fillna(0).round(2)
+        st.caption("Part des jours de chaque épisode passée dans chaque régime.")
+        ep = ep[ep["model"] == code]
+        if period.startswith("Dév"):
+            ep = ep[ep["period"] == "dev"]
+        elif period == "Test final":
+            ep = ep[ep["period"] == "test"]
+        e = ep.pivot(index="episode", columns="regime", values="share").fillna(0).round(2)
         e.columns = [labels[int(c)] if int(c) < len(labels) else c for c in e.columns]
         st.dataframe(e)
 

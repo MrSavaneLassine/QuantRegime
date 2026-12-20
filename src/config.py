@@ -1,4 +1,6 @@
 """Lecture et validation du fichier config.yaml (à la racine du dépôt)."""
+import hashlib
+import json
 from pathlib import Path
 
 import pandas as pd
@@ -8,7 +10,10 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 
 FEATURE_NAMES = ["ret_63d", "vol_21d", "drawdown"]
-REBALANCE_OPTIONS = ["weekly", "monthly", "quarterly"]
+REBALANCE_OPTIONS = ["daily", "weekly", "monthly", "quarterly"]
+# sections qui déterminent le résultat du test final : elles ne doivent plus changer après le gel
+FROZEN_SECTIONS = ["seed", "data", "features", "split", "models", "backtest",
+                   "allocation_rule", "baseline_weights"]
 
 
 def load_config(path=None, validate=True):
@@ -28,6 +33,13 @@ def load_config(path=None, validate=True):
 def get_path(cfg, key):
     """Retourne un dossier du config (raw_dir, processed_dir, outputs_dir) en chemin absolu."""
     return ROOT / cfg["data"][key]
+
+
+def protocol_hash(cfg):
+    """Empreinte SHA-256 des paramètres gelés : change dès qu'un seul d'entre eux est modifié."""
+    frozen = {k: cfg[k] for k in FROZEN_SECTIONS}
+    text = json.dumps(frozen, sort_keys=True, ensure_ascii=False, default=str)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def _check_weights(name, weights, tickers, errors):

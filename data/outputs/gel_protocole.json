@@ -1,0 +1,14 @@
+{
+  "date_gel": "2026-12-20 17:31",
+  "sha256": "07651d5149eb80914d00b63ed0c8a81f5df783bb1c3b05852fabbcc2a4512b88",
+  "sections": [
+    "seed",
+    "data",
+    "features",
+    "split",
+    "models",
+    "backtest",
+    "allocation_rule",
+    "baseline_weights"
+  ]
+}

@@ -1,0 +1,23 @@
+Commande : python scripts/make_figures.py
+Date     : 2026-12-20 18:16
+Python   : 3.14.0 (Windows)
+Durée    : 6.4 s
+Résultat : OK
+--------------------------------------------------------------------------------
+Figures et tableaux écrits dans report/ :
+  07_regimes.png
+  08_nuage_regimes.png
+  09_choix_k.png
+  10_permutation.png
+  11_valeur.png
+  12_drawdown.png
+  13_ecart_sharpe.png
+  14_robustesse.png
+  15_sous_periodes.png
+  16_exposition_test.png
+  metriques_dev.tex
+  metriques_test.tex
+  profils.tex
+  choix_k.tex
+  ecarts_sharpe.tex
+  transitions.tex

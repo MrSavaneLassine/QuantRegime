@@ -6,7 +6,14 @@ import plotly.express as px
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-PALETTE = ["#2E86AB", "#F6AE2D", "#D1495B", "#6A4C93", "#3D9970"]
+# du plus calme (bleu) au plus agité (rouge)
+PALETTES = {2: ["#2E86AB", "#C0392B"], 3: ["#2E86AB", "#E0A100", "#C0392B"],
+            4: ["#2E86AB", "#E0A100", "#D9661F", "#8E1B1B"]}
+
+
+def regime_color(r, k):
+    palette = PALETTES.get(k, PALETTES[4])
+    return palette[int(r) % len(palette)]
 
 
 def _name(r, labels):
@@ -18,9 +25,10 @@ def fig_regimes_on_series(series: pd.Series, regimes: pd.Series, labels=None, ti
     s = series.reindex(regimes.index).dropna()
     fig = go.Figure(go.Scattergl(x=s.index, y=s.values, mode="lines", line=dict(color="#BBBBBB", width=1),
                                  name=series.name or "série", hoverinfo="skip"))
+    k = len(labels) if labels else int(regimes.max()) + 1
     for r in sorted(regimes.dropna().unique()):
         sel = s[regimes.reindex(s.index) == r]
-        fig.add_trace(go.Scattergl(x=sel.index, y=sel.values, mode="markers", marker=dict(size=3, color=PALETTE[int(r) % len(PALETTE)]),
+        fig.add_trace(go.Scattergl(x=sel.index, y=sel.values, mode="markers", marker=dict(size=3, color=regime_color(r, k)),
                                    name=_name(int(r), labels)))
     fig.update_layout(title=title, height=420, margin=dict(l=10, r=10, t=50, b=10), legend_title="Régime")
     return fig
@@ -31,7 +39,7 @@ def fig_profiles(profiles: pd.DataFrame, cols, title="Profil moyen de chaque ré
     fig = make_subplots(rows=1, cols=len(cols), subplot_titles=[c for c in cols])
     for j, c in enumerate(cols, start=1):
         fig.add_trace(go.Bar(x=profiles["label"], y=profiles[f"{c}_mean"],
-                             marker_color=[PALETTE[int(r) % len(PALETTE)] for r in profiles["regime"]],
+                             marker_color=[regime_color(r, len(profiles)) for r in profiles["regime"]],
                              showlegend=False), row=1, col=j)
     fig.update_layout(title=title, height=340, margin=dict(l=10, r=10, t=60, b=10))
     return fig
@@ -54,7 +62,7 @@ def fig_proba_area(proba: pd.DataFrame, labels=None, title="Probabilités d'appa
     fig = go.Figure()
     for i, c in enumerate(proba.columns):
         fig.add_trace(go.Scatter(x=proba.index, y=proba[c], stackgroup="one", mode="none",
-                                 fillcolor=PALETTE[i % len(PALETTE)], name=_name(i, labels)))
+                                 fillcolor=regime_color(i, proba.shape[1]), name=_name(i, labels)))
     fig.update_layout(title=title, height=320, yaxis_range=[0, 1], margin=dict(l=10, r=10, t=50, b=10))
     return fig
 

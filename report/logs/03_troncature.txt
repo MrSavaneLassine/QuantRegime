@@ -1,0 +1,7 @@
+Commande : python scripts/check_truncation.py
+Date     : 2026-12-20 18:14
+Python   : 3.14.0 (Windows)
+Durée    : 1.3 s
+Résultat : OK
+--------------------------------------------------------------------------------
+Test de troncature : 32 dates testées, 0 échec(s) -> OK, aucune fuite

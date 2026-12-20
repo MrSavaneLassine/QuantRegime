@@ -1,0 +1,17 @@
+Commande : python scripts/run_walkforward.py
+Date     : 2026-12-20 18:15
+Python   : 3.14.0 (Windows)
+Durée    : 23.2 s
+Résultat : OK
+--------------------------------------------------------------------------------
+Plis : 2012 à 2020, fenêtre d'entraînement croissante
+ model covariance_type  k  silhouette_mean  silhouette_min  loglik_mean  loglik_min  same_label_mean  same_label_min  n_folds  folds_all_regimes
+   gmm            diag  2            0.473           0.269       -1.707      -5.327            0.989           0.980        9                  7
+   gmm            diag  3            0.382           0.276       -1.336      -4.725            0.981           0.929        9                  3
+   gmm            diag  4            0.310           0.148       -1.241      -4.680            0.826           0.530        9                  1
+   gmm            full  2            0.463           0.216       -1.516      -5.476            0.983           0.932        9                  5
+   gmm            full  3            0.389           0.192       -1.157      -4.646            0.985           0.956        9                  2
+   gmm            full  4            0.307          -0.011       -1.132      -4.516            0.802           0.356        9                  1
+kmeans                  2            0.607           0.532          NaN         NaN            0.994           0.949        9                  3
+kmeans                  3            0.522           0.289          NaN         NaN            0.995           0.980        9                  1
+kmeans                  4            0.521           0.322          NaN         NaN            0.993           0.976        9                  1

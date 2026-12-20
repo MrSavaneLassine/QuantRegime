@@ -1,0 +1,349 @@
+% Compilation : pdflatex rapport.tex (deux fois), depuis le dossier report/. Fonctionne aussi sur Overleaf.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[french]{babel}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,array,xcolor,caption,float,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[most]{tcolorbox}
+\definecolor{bleu}{HTML}{1F5FA8}
+\usepackage[colorlinks=true,linkcolor=bleu,citecolor=bleu,urlcolor=bleu]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\graphicspath{{figures/}}
+\frenchsetup{StandardLists=true}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\tableau}[1]{{\small\setlength{\tabcolsep}{4.5pt}\input{tables/#1}}}
+\newtcolorbox{encadre}[1]{colback=bleu!5,colframe=bleu!55,boxrule=0.5pt,arc=2pt,title={#1},
+  coltitle=black,colbacktitle=bleu!14,fonttitle=\bfseries,left=8pt,right=8pt,top=6pt,bottom=6pt}
+\hypersetup{pdftitle={QuantRegime : détection des régimes de marché et allocation dynamique},pdflang={fr}}
+
+\begin{document}
+\begin{titlepage}
+\centering
+{\large École Mohammadia d'Ingénieurs, Université Mohammed V de Rabat\par}
+\vspace{0.3cm}{Projet de Machine Learning\par}
+\vspace{4.2cm}
+{\Huge\bfseries\color{bleu} QuantRegime\par}\vspace{0.7cm}
+{\LARGE Détection des régimes de marché par Machine Learning\\[0.2cm] et allocation dynamique de portefeuille\par}
+\vspace{2.2cm}{\large Rapport de projet\par}
+\vspace{2.6cm}
+\begin{tabular}{rl}
+\textbf{Équipe} & Datouni (Djiere)\\ & Lassine Savané\\ & Cédric Koudouss Sanou\\[0.4cm]
+\textbf{Encadrant} & Pr. Lamrani Alaoui\\[0.4cm]
+\textbf{Année} & 2026--2027
+\end{tabular}
+\vfill
+{\small Étude expérimentale à but pédagogique. Les résultats sont des simulations sur données historiques~: ils ne constituent pas un conseil en investissement et ne garantissent aucune performance future.\par}
+\end{titlepage}
+
+\section*{Résumé}
+Les marchés financiers alternent entre phases calmes et phases agitées. Nous étudions si la détection automatique de ces \emph{régimes} par clustering améliore une allocation de portefeuille. Deux modèles non supervisés, K-Means et un mélange gaussien (GMM), classent chaque jour de 2005 à 2025 à partir du rendement, de la volatilité et du drawdown de l'ETF SPY. Une règle fixée à l'avance détient 70\,\% d'actions en régime calme et 5\,\% en régime agité.
+
+\begin{encadre}{Résultat principal}
+Sur le test final (2021--2025, après coûts), aucune des deux stratégies ne fait mieux qu'une allocation \emph{fixe} de même exposition moyenne aux actions. L'écart de Sharpe est de $-0{,}16$ pour K-Means, intervalle à 95\,\% $[-0{,}39\,;\,+0{,}00]$, et de $-0{,}10$ pour le GMM, $[-0{,}72\,;\,+0{,}48]$. En développement (2006--2020), les deux stratégies réduisaient pourtant le drawdown maximal de 14 à 15 points. Cet avantage vient d'un seul épisode, la crise de 2008, et ne se reproduit pas.
+\end{encadre}
+
+\noindent Les modèles repèrent donc bien des états de marché différents, mais trop tard pour que la règle mensuelle en tire profit lorsque la chute est brève. Ce résultat négatif est établi avec un protocole gelé avant le test, des contrôles anti-fuite automatisés et une analyse de robustesse.
+
+\setcounter{tocdepth}{1}
+\tableofcontents
+\clearpage
+
+\section{Contexte et problématique}
+Le rendement et le risque d'un placement en actions ne sont pas constants. Les périodes de faible volatilité peuvent durer des années, puis laisser place à des crises où les pertes s'enchaînent. Cette alternance est connue depuis longtemps~: Mandelbrot~\cite{mandelbrot} observe dès 1963 que les grandes variations de prix tendent à se suivre, et Hamilton~\cite{hamilton} formalise en 1989 l'idée d'une économie qui passe d'un régime à un autre.
+
+Si l'on pouvait reconnaître le régime en cours, on pourrait réduire son exposition pendant les phases dangereuses. Certains travaux rapportent des résultats favorables à cette idée, par exemple Nystrup et al.~\cite{nystrup} avec des modèles de Markov cachés. La difficulté est d'évaluer honnêtement une telle stratégie~: il est facile d'obtenir de bons résultats sur le passé en utilisant, même involontairement, des informations du futur.
+
+\begin{encadre}{Question de recherche}
+La détection de régimes de marché par clustering permet-elle d'améliorer le profil rendement-risque d'une stratégie d'allocation par rapport à des stratégies de référence, lors d'une évaluation chronologique hors échantillon et après prise en compte des coûts de transaction~?
+\end{encadre}
+
+Aucune amélioration n'est présumée. Le critère principal, fixé avant le test, est l'écart de Sharpe sur la période de test entre chaque stratégie et une allocation fixe de même exposition moyenne. L'amélioration n'est dite établie que si l'intervalle de confiance à 95\,\% exclut zéro.
+
+\section{Éléments théoriques}
+\subsection{K-Means}
+K-Means~\cite{lloyd} répartit $n$ observations $x_i\in\mathbb{R}^d$ en $k$ groupes $C_1,\dots,C_k$ en minimisant l'inertie, c'est-à-dire la somme des distances au carré de chaque point au centre de son groupe~:
+\begin{equation}
+\min_{C_1,\dots,C_k}\ \sum_{j=1}^{k}\sum_{x_i\in C_j}\lVert x_i-\mu_j\rVert^2,\qquad \mu_j=\frac{1}{|C_j|}\sum_{x_i\in C_j}x_i .
+\end{equation}
+L'algorithme alterne affectation au centre le plus proche et mise à jour des centres. Il converge vers un minimum local~: nous gardons la meilleure de 20 initialisations. Chaque jour appartient à un seul groupe. Comme le critère repose sur des distances, les variables doivent être standardisées.
+
+\subsection{Mélange gaussien}
+Le GMM suppose que les observations proviennent d'un mélange de $k$ lois normales~:
+\begin{equation}
+p(x)=\sum_{j=1}^{k}\pi_j\,\mathcal{N}(x\mid\mu_j,\Sigma_j),\qquad \pi_j\ge 0,\quad \sum_j\pi_j=1 .
+\end{equation}
+Les paramètres sont estimés par maximum de vraisemblance avec l'algorithme EM~\cite{dempster}. Le modèle fournit la probabilité d'appartenance de chaque jour à chaque régime~:
+\begin{equation}
+p_{ij}=\frac{\pi_j\,\mathcal{N}(x_i\mid\mu_j,\Sigma_j)}{\sum_{l}\pi_l\,\mathcal{N}(x_i\mid\mu_l,\Sigma_l)} .
+\end{equation}
+Avec des covariances complètes, les groupes peuvent avoir des tailles, des formes et des orientations différentes, ce que K-Means ne permet pas.
+
+\subsection{Critères de choix et de stabilité}
+\begin{itemize}
+\item \textbf{Silhouette}~\cite{rousseeuw}~: $s_i=(b_i-a_i)/\max(a_i,b_i)$, où $a_i$ est la distance moyenne aux points du même groupe et $b_i$ la distance moyenne au groupe voisin le plus proche. Proche de 1, les groupes sont bien séparés.
+\item \textbf{BIC}~\cite{schwarz}~: $-2\ln\hat L+q\ln n$, avec $q$ le nombre de paramètres. Plus bas, mieux c'est. Il pénalise les modèles trop complexes.
+\item \textbf{Indice de Rand ajusté} (ARI)~\cite{hubert}~: accord entre deux partitions, corrigé du hasard. Il vaut 1 si elles sont identiques et environ 0 si elles sont indépendantes.
+\end{itemize}
+
+\subsection{Mesures de performance et de risque}
+Soit $V_t$ la valeur du portefeuille, $r_t$ son rendement net quotidien, $T$ le nombre de jours et 252 le nombre de jours de bourse par an~:
+\begin{gather}
+R_{\text{ann}}=\Big(\prod_{t=1}^{T}(1+r_t)\Big)^{252/T}-1,\qquad \sigma_{\text{ann}}=\sqrt{252}\;\hat\sigma(r_t),\\
+\text{Sharpe}=\frac{R_{\text{ann}}-r_f}{\sigma_{\text{ann}}},\qquad
+\text{DD}_{\max}=\min_t\Big(\frac{V_t}{\max_{s\le t}V_s}-1\Big).
+\end{gather}
+Nous prenons $r_f=2\,\%$ par an, constant. Le \emph{turnover} est la somme des variations absolues de poids à chaque rebalancement~: passer de 100\,\% SPY à 100\,\% SHY vaut 2.
+
+Pour savoir si un écart de Sharpe entre deux stratégies dépasse le bruit, nous utilisons un bootstrap circulaire par blocs~\cite{politis}~: on tire 5\,000 fois des blocs de 21 jours consécutifs, les mêmes pour les deux stratégies. Cela conserve la dépendance temporelle et la corrélation entre elles.
+
+\section{Données et exploration}
+\subsection{Source et contrôle qualité}
+Les prix ajustés quotidiens viennent de Yahoo Finance, par la bibliothèque \code{yfinance}, pour trois ETF américains~:
+\begin{itemize}
+\item \textbf{SPY}~: actions, indice S\&P~500. C'est la série qui sert à détecter les régimes.
+\item \textbf{IEF}~: obligations d'État à 7--10 ans.
+\item \textbf{SHY}~: obligations d'État à 1--3 ans, utilisées comme proxy de liquidités.
+\end{itemize}
+La période va du 3 janvier 2005 au 31 décembre 2025, soit 5\,283 jours de bourse. Le contrôle ne relève ni valeur manquante, ni doublon, ni prix nul ou négatif. Le plus grand mouvement quotidien (+14,5\,\% pour SPY le 13 octobre 2008) est un mouvement réel. Les données brutes sont figées dans le dépôt, car Yahoo révise parfois les prix ajustés.
+
+\subsection{Ce que montre l'exploration}
+L'exploration porte sur la période de développement seulement (2005--2020).
+
+\textbf{Les rendements ont des queues épaisses.} Le kurtosis en excès vaut 16,3 pour SPY, 7,7 pour SHY et 3,5 pour IEF, contre 0 pour une loi normale. La pire journée de SPY ($-10{,}9\,\%$) est à plus de huit écarts-types de la moyenne.
+
+\textbf{La volatilité est regroupée dans le temps.} C'est l'argument principal en faveur de l'existence de régimes (figure~\ref{fig:acf}). Les 40 premières autocorrélations des rendements au carré dépassent le seuil de significativité, avec un maximum de 0,47. Celles des rendements eux-mêmes restent faibles (0,12 au plus en valeur absolue)~: l'\emph{intensité} des mouvements est persistante, pas leur direction.
+
+\begin{figure}[H]\centering\includegraphics[width=0.86\linewidth]{03_autocorrelation_volatilite}
+\caption{Autocorrélations des rendements de SPY (à gauche) et de leurs carrés (à droite), 2005--2020.}\label{fig:acf}\end{figure}
+
+\textbf{Les obligations ne protègent pas toujours.} La corrélation entre SPY et IEF est de $-0{,}42$ sur le développement, mais sa version glissante sur un an varie de $-0{,}73$ à $+0{,}16$ (figure~\ref{fig:corr}). C'est pourquoi la règle utilise surtout SHY comme refuge.
+
+\begin{figure}[H]\centering\includegraphics[width=0.82\linewidth]{05_correlation_glissante}
+\caption{Corrélation glissante sur 252 jours entre SPY et IEF. Zones grises~: crise de 2008 et Covid-19.}\label{fig:corr}\end{figure}
+
+\subsection{Variables de régime}
+Trois variables sont calculées sur SPY, avec des fenêtres fixées à l'avance~:
+\begin{gather}
+\texttt{ret\_63d}_t=\frac{P_t}{P_{t-63}}-1,\qquad
+\texttt{vol\_21d}_t=\sqrt{252}\;\hat\sigma(r_{t-20},\dots,r_t),\\
+\texttt{drawdown}_t=\frac{P_t}{\max_{0\le s<252}P_{t-s}}-1 .
+\end{gather}
+Elles décrivent la tendance sur trois mois, l'agitation du dernier mois et l'écart au plus haut d'un an. Les 251 premiers jours, où la fenêtre du drawdown est incomplète, sont supprimés~: les variables commencent le 30 décembre 2005. Leurs extrêmes tombent tous pendant la crise de 2008 (volatilité de 94,5\,\% le 28 octobre 2008, drawdown de $-51{,}5\,\%$ le 9 mars 2009), ce qui confirme la cohérence du calcul.
+
+\section{Méthodologie}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=4mm,every node/.style={font=\small},
+  b/.style={draw=bleu!60,fill=bleu!6,rounded corners=2pt,align=center,minimum height=13mm,text width=25mm}]
+\node[b](a){Prix ajustés\\SPY, IEF, SHY};\node[b,right=of a](c){3 variables\\(passé seul)};\node[b,right=of c](d){Scaler + modèle\\ajustés sur le train};
+\node[b,right=of d](e){Régime du jour $t$\\calme ou agité};\node[b,right=of e](f){Poids appliqués\\à partir de $t+1$};
+\foreach \x/\y in {a/c,c/d,d/e,e/f}\draw[-{Stealth},bleu](\x)--(\y);
+\end{tikzpicture}
+\caption{Chaîne de traitement, des prix aux poids du portefeuille.}\end{figure}
+
+\subsection{Découpage temporel et validation walk-forward}
+\begin{table}[H]\centering\small
+\begin{tabular}{llrl}\toprule
+Ensemble & Période & Jours & Rôle\\\midrule
+Entraînement & 30/12/2005 -- 29/12/2017 & 3\,021 & ajuster le scaler et les modèles\\
+Validation & 02/01/2018 -- 31/12/2020 & 756 & choisir $k$ et la covariance du GMM\\
+Test final & 04/01/2021 -- 31/12/2025 & 1\,255 & évaluation finale, règle gelée\\\bottomrule
+\end{tabular}
+\caption{Découpage chronologique. Entraînement et validation forment le \emph{développement}.}\end{table}
+
+Une seule période de validation donne une image partielle. Nous ajoutons donc une validation \textbf{walk-forward} à fenêtre croissante~: pour chaque année de 2012 à 2020, le scaler et le modèle sont ajustés sur toutes les données antérieures, puis évalués sur l'année. Les neuf plis servent à comparer les valeurs de $k$.
+
+\subsection{Prévention des fuites de données}
+\begin{itemize}
+\item Aucun mélange aléatoire~; le scaler et les modèles ne voient que l'entraînement.
+\item \textbf{Test de troncature}~: on coupe les prix après une date $t$ et on recalcule les variables. Les valeurs en $t$ sont identiques pour les 32 dates testées. Un test complémentaire vérifie que ce contrôle détecte bien une fuite introduite volontairement.
+\item \textbf{Décalage}~: un test automatisé modifie le régime d'un jour de décision $t$ et vérifie qu'aucun rendement ne change jusqu'à $t$ inclus.
+\item \textbf{Gel du protocole}~: au premier calcul du test final, l'empreinte SHA-256 des paramètres est enregistrée. Si la configuration change ensuite, le programme refuse de recalculer le test.
+\end{itemize}
+
+\subsection{Choix du nombre de régimes}
+\begin{table}[H]\centering\tableau{choix_k}
+\caption{Critères de choix de $k$. «~Plus petit~»~: part du plus petit groupe sur la validation. ARI~: stabilité quand on réajuste sur 60 et 80\,\% de l'entraînement. «~Silh. WF~»~: silhouette moyenne des plis où au moins deux régimes sont présents. «~Plis complets~»~: années où tous les régimes apparaissent.}\label{tab:k}\end{table}
+
+Pour \textbf{K-Means}, $k=2$ s'impose~: c'est la meilleure silhouette, et la seule valeur pour laquelle chaque groupe dépasse le minimum de 5\,\% de la validation.
+
+Pour le \textbf{GMM}, les critères se contredisent. Parmi les modèles admissibles, le BIC choisit $k=3$ avec covariance complète. Nous retenons pourtant $k=2$, pour trois raisons~: la silhouette de validation est meilleure (0,36 contre 0,27)~; les deux régimes sont observés dans cinq plis sur neuf, contre deux sur neuf pour les trois régimes~; et les deux modèles utilisent alors la même règle d'allocation. C'est un arbitrage en faveur de la simplicité, vérifié en robustesse. À $k=2$, la covariance complète a le BIC le plus bas.
+
+Les régimes sont numérotés par volatilité croissante et nommés \textbf{calme} et \textbf{agité}. Nous évitons «~haussier~» et «~baissier~»~: le clustering mesure un niveau de risque, pas une direction.
+
+\subsection{Règle d'allocation et stratégies de référence}
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrrl}\toprule
+& SPY & IEF & SHY & Rôle\\\midrule
+Régime calme & 70\,\% & 20\,\% & 10\,\% & règle des deux stratégies\\
+Régime agité & 5\,\% & 20\,\% & 75\,\% & règle des deux stratégies\\\midrule
+\textbf{Exposition égale (K-Means)} & 65,7\,\% & 20\,\% & 14,3\,\% & \textbf{baseline principale}\\
+\textbf{Exposition égale (GMM)} & 52,2\,\% & 20\,\% & 27,8\,\% & \textbf{baseline principale}\\
+60/40 & 60\,\% & 40\,\% & -- & portefeuille classique\\
+Équipondérée & 33,3\,\% & 33,3\,\% & 33,3\,\% & référence naïve\\
+Défensive statique & 30\,\% & 40\,\% & 30\,\% & référence prudente\\
+Poids calme permanents & 70\,\% & 20\,\% & 10\,\% & ne se retire jamais\\
+SPY seul & 100\,\% & -- & -- & borne haute en risque\\\bottomrule
+\end{tabular}
+\caption{Règle d'allocation et références. Les poids sont fixés par jugement, sans optimisation.}\label{tab:poids}\end{table}
+
+\begin{encadre}{Pourquoi une baseline à exposition égale~?}
+Une stratégie qui détient en moyenne moins d'actions perd mécaniquement moins pendant les chutes, sans que cela prouve l'utilité des régimes. Pour isoler l'apport du \emph{moment} des changements, nous la comparons à un portefeuille fixe qui détient en permanence son exposition moyenne~:
+\[ w^{\text{fixe}} = \sum_{j}\,(\text{part des jours de développement en régime } j)\times w_j . \]
+Les parts sont mesurées sur le développement, jamais sur le test.
+\end{encadre}
+
+\subsection{Conventions du backtest}
+Le signal calculé à la clôture de $t$ s'applique au rendement de $t+1$. La décision est prise le dernier jour de bourse du mois, pour toutes les stratégies, y compris les statiques. Entre deux rebalancements, les poids dérivent avec les prix. Chaque unité de turnover coûte 5 points de base. Toutes les stratégies partagent les mêmes dates et les mêmes conventions.
+
+\section{Résultats}
+\subsection{Régimes détectés et interprétation}
+\begin{figure}[H]\centering\includegraphics[width=0.95\linewidth]{07_regimes}
+\caption{SPY et jours classés en régime agité (en rouge) par chaque modèle.}\label{fig:reg}\end{figure}
+
+\begin{table}[H]\centering\tableau{profils}
+\caption{Profils des régimes sur le développement. Les trois variables sont des moyennes~; les deux dernières colonnes sont le rendement moyen et la volatilité de SPY \emph{pendant} les jours du régime, annualisés. Ce sont des descriptions, pas des prévisions.}\label{tab:profils}\end{table}
+
+Les profils sont nettement distincts (tableau~\ref{tab:profils}). Pour K-Means, la volatilité moyenne passe de 13,6\,\% en régime calme à 51,0\,\% en régime agité, et le drawdown moyen de $-3{,}7\,\%$ à $-31{,}7\,\%$.
+
+Les deux modèles placent le seuil d'alerte à des niveaux différents (figure~\ref{fig:nuage}). Le régime agité de K-Means est rare (6,6\,\% des jours) et réservé aux crises. Celui du GMM est plus large (27,4\,\%) et commence dès des corrections modérées. Ils donnent le même régime 79\,\% des jours, avec un ARI de 0,22 seulement. Le désaccord est à sens unique~: les 249 jours agités de K-Means le sont tous aussi pour le GMM, qui en ajoute 786.
+
+\begin{figure}[H]\centering\includegraphics[width=0.82\linewidth]{08_nuage_regimes}
+\caption{Les jours de développement dans le plan volatilité--drawdown, selon le régime attribué.}\label{fig:nuage}\end{figure}
+
+\textbf{Importance par permutation.} Si l'on mélange au hasard les valeurs d'une variable, quelle part des jours change de régime~? Le drawdown est le plus influent pour les deux modèles, devant la volatilité (figure~\ref{fig:perm}). Le rendement sur 63 jours compte le moins, ce qui confirme que les régimes décrivent un niveau de risque. Les pourcentages de K-Means sont plus faibles parce que son régime agité est plus rare~: seul l'ordre des variables se compare entre modèles.
+
+\begin{figure}[H]\centering\includegraphics[width=0.86\linewidth]{10_permutation}
+\caption{Importance par permutation, moyenne de 20 mélanges, développement.}\label{fig:perm}\end{figure}
+
+\subsection{Performance en développement}
+\begin{table}[H]\centering\tableau{metriques_dev}
+\caption{Développement (2006--2020), après coûts. Rendement et volatilité annualisés~; turnover annuel~; part moyenne de SPY.}\label{tab:dev}\end{table}
+
+En développement, les deux stratégies réduisent fortement le drawdown maximal par rapport à leur baseline à exposition égale~: $-23\,\%$ contre $-37\,\%$ pour K-Means, $-14\,\%$ contre $-29\,\%$ pour le GMM. Le Sharpe de K-Means est supérieur (0,61 contre 0,49), mais l'écart n'est pas établi statistiquement. Celui du GMM est légèrement inférieur (0,49 contre 0,53).
+
+Ces chiffres sont optimistes, car les modèles ont été ajustés sur une partie de ces jours. La validation seule donnait déjà un signal défavorable~: l'écart de Sharpe y est de $-0{,}25$ pour K-Means et de $-0{,}69$ pour le GMM.
+
+\subsection{Performance sur le test final}
+\begin{table}[H]\centering\tableau{metriques_test}
+\caption{Test final (2021--2025), après coûts. Mêmes conventions que le tableau~\ref{tab:dev}.}\label{tab:test}\end{table}
+
+L'avantage disparaît. K-Means obtient un Sharpe plus faible que sa baseline (0,48 contre 0,64) \emph{et} un drawdown plus profond ($-25{,}2\,\%$ contre $-20{,}1\,\%$). Le GMM fait un peu moins bien (0,50 contre 0,61), avec un drawdown comparable et un turnover seize fois plus élevé. Les deux restent aussi légèrement sous le 60/40 (0,54).
+
+\begin{figure}[H]\centering\includegraphics[width=0.95\linewidth]{11_valeur}
+\caption{Valeur des portefeuilles après coûts. Les tirets sont les baselines à exposition égale.}\end{figure}
+
+\begin{table}[H]\centering\tableau{ecarts_sharpe}
+\caption{Écarts de Sharpe (stratégie moins référence) et intervalles par bootstrap par blocs.}\label{tab:ecarts}\end{table}
+
+Aucun intervalle du test n'est entièrement positif (tableau~\ref{tab:ecarts})~: \textbf{aucune amélioration n'est établie}. Pour K-Means, l'intervalle est presque entièrement négatif. Pour le GMM, il est trop large pour conclure dans un sens ou dans l'autre.
+
+\subsection{Analyse des erreurs}
+\textbf{Des signaux brefs face à une décision mensuelle.}
+\begin{table}[H]\centering\tableau{transitions}
+\caption{Transitions entre régimes. Un séjour est une période continue dans un même régime.}\end{table}
+La moitié au moins des séjours dure cinq jours ou moins. Un régime qui apparaît et disparaît entre deux fins de mois n'a aucun effet sur le portefeuille. Les jours difficiles à classer sont en revanche peu nombreux~: 2,2\,\% de jours ambigus pour K-Means (presque à égale distance des deux centres) et 1,9\,\% de jours avec une probabilité maximale inférieure à 0,6 pour le GMM.
+
+\textbf{Des retraits trop tardifs.} Pendant le test, K-Means ne se retire que deux fois (figure~\ref{fig:expo}), et manque à chaque fois un rebond~:
+\begin{itemize}
+\item décision du 30 juin 2022~: SPY gagne 9,2\,\% jusqu'à la décision suivante~;
+\item décision du 30 avril 2025~: SPY gagne 6,3\,\% jusqu'à la décision suivante.
+\end{itemize}
+Le Covid, en validation, suit le même schéma. Le régime agité apparaît le 9 mars 2020, mais la décision n'est prise que le 31 mars, huit jours après le point bas du marché. La stratégie subit la chute, puis manque la reprise (+12,7\,\% et +4,8\,\% les deux mois suivants). Pour le GMM, 8 des 19 mois passés en retrait pendant le test ont été utiles, au sens où SPY a fait moins bien que SHY.
+
+\begin{figure}[H]\centering\includegraphics[width=0.92\linewidth]{16_exposition_test}
+\caption{Part de SPY détenue pendant le test. K-Means se retire en juillet 2022 et en mai 2025.}\label{fig:expo}\end{figure}
+
+\textbf{Une baisse lente mal reconnue.} En 2022, SPY perd 18\,\% sur l'année, sans pic de volatilité comparable à 2008. K-Means classe 82\,\% des jours de 2022 en régime calme, car son régime agité a été appris sur 2008. Le GMM en classe 85\,\% en régime agité, mais les rebonds intermédiaires annulent une partie du bénéfice. De plus, les obligations ont baissé en même temps que les actions (IEF~: $-15\,\%$)~: aucune des deux poches ne protégeait pleinement.
+
+\subsection{Robustesse}
+Nous changeons un seul paramètre à la fois et recalculons la baseline à exposition égale pour chaque variante (figure~\ref{fig:rob}).
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lrr}\toprule
+Variantes où la stratégie dépasse sa baseline en Sharpe & Développement & Test final\\\midrule
+K-Means & 22 sur 22 & 3 sur 23\\ GMM & 11 sur 24 & 5 sur 25\\\bottomrule
+\end{tabular}
+\caption{Décompte des variantes, hors scénario de référence. Elles ne sont pas indépendantes~: ce décompte décrit la sensibilité aux choix, ce n'est pas un test statistique.}\end{table}
+
+\begin{figure}[H]\centering\includegraphics[width=0.92\linewidth]{14_robustesse}
+\caption{Écart de Sharpe avec la baseline à exposition égale, pour chaque variante. Lignes pointillées~: scénario de référence.}\label{fig:rob}\end{figure}
+
+\begin{itemize}
+\item \textbf{Coûts}~: ils n'expliquent pas le résultat. Même à 0 point de base, les écarts du test restent négatifs ($-0{,}16$ et $-0{,}09$).
+\item \textbf{Fréquence}~: décider chaque semaine aggrave l'écart de K-Means ($-0{,}32$) et ramène le GMM au niveau de sa baseline ($+0{,}02$).
+\item \textbf{Réajustement annuel}~: il n'inverse pas la conclusion ($-0{,}25$ pour K-Means, $-0{,}08$ pour le GMM).
+\item \textbf{Graine aléatoire}~: avec dix graines, au moins 99,9\,\% des jours gardent le même régime.
+\end{itemize}
+Quelques variantes sont favorables sur le test, comme K-Means à $k=3$ ($+0{,}13$) ou le GMM à covariance diagonale ($+0{,}29$). Les retenir maintenant reviendrait à choisir un modèle sur le test. Ce sont des pistes à vérifier sur d'autres données.
+
+\textbf{L'avantage vient d'un seul épisode} (figure~\ref{fig:sub}). Sur 2006--2009, les deux stratégies gagnent environ 20 points de drawdown. Sur les cinq sous-périodes suivantes, l'écart de Sharpe est nul ou négatif.
+
+\begin{figure}[H]\centering\includegraphics[width=0.92\linewidth]{15_sous_periodes}
+\caption{Écart entre chaque stratégie et sa baseline à exposition égale, par sous-période.}\label{fig:sub}\end{figure}
+
+\section{Discussion}
+\textbf{Réponse à la question.} Avec ces données, ces modèles et cette règle, la détection de régimes par clustering n'améliore pas le profil rendement-risque hors échantillon. Le clustering remplit pourtant sa tâche~: il sépare des états de marché très différents et interprétables. C'est le passage de la \emph{description} à la \emph{décision} qui échoue.
+
+\textbf{Pourquoi.} Les trois variables regardent en arrière. Le régime agité n'apparaît qu'une fois la volatilité montée et la baisse entamée, et la décision mensuelle ajoute jusqu'à un mois de retard. Ce délai est acceptable quand la baisse dure, comme en 2008 où le marché a encore chuté pendant plusieurs mois. Il devient coûteux quand la chute est suivie d'un rebond rapide, comme en 2020, 2022 et 2025.
+
+\textbf{L'importance de la baseline.} Face à SPY seul, les deux stratégies semblent intéressantes~: leur volatilité est bien plus faible. La baseline à exposition égale montre que cette baisse du risque vient surtout du fait de détenir moins d'actions, ce qu'un portefeuille fixe obtient plus simplement et avec beaucoup moins de transactions.
+
+\textbf{Portée du résultat.} Cinq ans de test représentent peu d'épisodes indépendants, et les intervalles sont larges. Nous n'affirmons donc pas que la détection de régimes est inutile en général~: nous n'avons pas établi d'amélioration dans ce cadre.
+
+\section{Limites}
+\begin{itemize}
+\item \textbf{Peu de crises.} L'entraînement n'en contient qu'une de grande ampleur, qui détermine presque à elle seule le régime agité.
+\item \textbf{Indépendance temporelle.} K-Means et le GMM classent chaque jour sans tenir compte de la veille, d'où des séjours très courts.
+\item \textbf{Univers réduit.} Trois ETF américains et un seul fournisseur gratuit. Le choix d'ETF encore cotés introduit un possible biais de survivance.
+\item \textbf{Hypothèses simplificatrices.} Taux sans risque constant à 2\,\%, coûts proportionnels, exécution au cours de clôture, ni fiscalité ni impact de marché. Les variantes sur le taux, les coûts et le délai ne changent pas la conclusion.
+\item \textbf{Règle fixée par jugement.} D'autres poids donneraient d'autres résultats. Nous ne les avons pas optimisés, pour éviter le sur-ajustement.
+\item \textbf{Comparaisons multiples.} Nous comparons deux modèles et plusieurs références sans corriger les intervalles. Cela renforce la prudence nécessaire face à une variante isolée qui semble fonctionner.
+\end{itemize}
+
+\section{Prototype et reproductibilité}
+Le tableau de bord Streamlit (figure~\ref{fig:app}) comporte un accueil et quatre pages~: données, régimes, backtest et robustesse. Il distingue partout le développement et le test final. Il lit les fichiers produits par les scripts et ne recalcule rien, ce qui garantit que les chiffres affichés sont ceux du rapport. Il peut être déployé sur Streamlit Community Cloud ou lancé en local avec \code{streamlit run app/app.py}~; les deux procédures sont dans le \code{README.md}.
+
+\begin{figure}[H]\centering\fbox{\includegraphics[width=0.86\linewidth]{17_dashboard}}
+\caption{Page «~Backtest~» du prototype.}\label{fig:app}\end{figure}
+
+L'ensemble du projet se relance avec une commande, qui enregistre la sortie de chaque étape dans \code{report/logs/}~:
+\begin{center}\code{python scripts/run\_all.py -{}-final}\end{center}
+Tous les paramètres sont dans \code{config.yaml}, les versions des bibliothèques sont fixées, les données sont fournies, et 41 tests automatisés couvrent les données, les modèles, le backtest et l'interface. Les tableaux de résultats et les figures de ce rapport sont générés par \code{make\_figures.py} et par le notebook~01.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{ll}\toprule
+Membre & Responsabilités\\\midrule
+Datouni (Djiere) & données, variables, protocole, assemblage du rapport\\
+Lassine Savané & K-Means, GMM, interprétabilité, analyse des erreurs des modèles\\
+Cédric Koudouss Sanou & allocation, backtest, métriques, tableau de bord, déploiement\\\bottomrule
+\end{tabular}
+\caption{Répartition du travail.}\end{table}
+
+\section{Conclusion}
+Nous avons construit une chaîne complète, des prix bruts au tableau de bord, pour tester une idée séduisante~: réduire son exposition quand le marché change de régime. K-Means et le GMM identifient des régimes cohérents, et la stratégie paraît convaincante sur le passé. L'évaluation hors échantillon, face à une baseline de même exposition, montre que cet avantage reposait sur la seule crise de 2008.
+
+Trois prolongements nous semblent prioritaires~:
+\begin{enumerate}
+\item utiliser un modèle qui tient compte de la persistance, comme une chaîne de Markov cachée, pour réduire les changements très courts~;
+\item ajouter des variables plus réactives ou tournées vers l'avenir, comme la volatilité implicite~;
+\item tester la règle sur d'autres marchés et sur un historique plus long, qui contienne davantage de crises.
+\end{enumerate}
+Chacun devra être évalué avec un nouveau protocole gelé et sur des données que nous n'avons pas encore regardées.
+
+\begin{thebibliography}{99}\small
+\bibitem{mandelbrot} B.~Mandelbrot (1963). The Variation of Certain Speculative Prices. \emph{The Journal of Business}, 36(4), 394--419.
+\bibitem{hamilton} J.~D.~Hamilton (1989). A New Approach to the Economic Analysis of Nonstationary Time Series and the Business Cycle. \emph{Econometrica}, 57(2), 357--384.
+\bibitem{nystrup} P.~Nystrup, B.~W.~Hansen, H.~Madsen, E.~Lindström (2015). Regime-Based versus Static Asset Allocation: Letting the Data Speak. \emph{The Journal of Portfolio Management}, 42(1), 103--109.
+\bibitem{lloyd} S.~Lloyd (1982). Least Squares Quantization in PCM. \emph{IEEE Transactions on Information Theory}, 28(2), 129--137.
+\bibitem{dempster} A.~P.~Dempster, N.~M.~Laird, D.~B.~Rubin (1977). Maximum Likelihood from Incomplete Data via the EM Algorithm. \emph{Journal of the Royal Statistical Society, Series~B}, 39(1), 1--38.
+\bibitem{rousseeuw} P.~J.~Rousseeuw (1987). Silhouettes: A Graphical Aid to the Interpretation and Validation of Cluster Analysis. \emph{Journal of Computational and Applied Mathematics}, 20, 53--65.
+\bibitem{schwarz} G.~Schwarz (1978). Estimating the Dimension of a Model. \emph{The Annals of Statistics}, 6(2), 461--464.
+\bibitem{hubert} L.~Hubert, P.~Arabie (1985). Comparing Partitions. \emph{Journal of Classification}, 2, 193--218.
+\bibitem{politis} D.~N.~Politis, J.~P.~Romano (1992). A Circular Block-Resampling Procedure for Stationary Data. In \emph{Exploring the Limits of Bootstrap}, Wiley, 263--270.
+\bibitem{sk} Documentation scikit-learn~: \url{https://scikit-learn.org/stable/modules/clustering.html} et \url{https://scikit-learn.org/stable/modules/mixture.html}.
+\bibitem{yf} yfinance~: \url{https://github.com/ranaroussi/yfinance}. Streamlit~: \url{https://docs.streamlit.io}.
+\end{thebibliography}
+\end{document}
