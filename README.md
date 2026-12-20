@@ -1,4 +1,4 @@
-# QuanRegime : détection des régimes de marché par Machine Learning et allocation dynamique de portefeuille
+# QuantRegime : détection des régimes de marché par Machine Learning et allocation dynamique de portefeuille
 
 > **Avertissement.** Ce projet est une étude expérimentale à visée scientifique et pédagogique. Il ne constitue ni un conseil en investissement ni un outil de trading réel. Les résultats sont des simulations sur données historiques et ne garantissent aucune performance future.
 
@@ -128,7 +128,7 @@ Toutes les étapes lisent leurs paramètres dans `config.yaml` (graine aléatoir
 python scripts/run_data.py         # 1. données : téléchargement, nettoyage, variables
 python scripts/run_models.py       # 2. régimes : K-Means et GMM (ajustés sur le train)
 python scripts/run_backtest.py     # 3. stratégies : backtest, coûts, métriques
-streamlit run app/app.py           # 4. dashboard (http://localhost:8501)
+python -m streamlit run app/app.py          # 4. dashboard (http://localhost:8501)
 ```
 
 Les dossiers `data/processed/` et `data/outputs/` sont versionnés pour que le dashboard fonctionne sans recalcul. `data/raw/` ne l'est pas : `run_data.py` le recrée.
