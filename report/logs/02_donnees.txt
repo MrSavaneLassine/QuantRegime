@@ -1,7 +1,7 @@
 Commande : python scripts/run_data.py
-Date     : 2026-12-20 22:04
-Python   : 3.12.3 (Linux)
-Durée    : 0.6 s
+Date     : 2026-12-20 23:32
+Python   : 3.14.3 (Windows)
+Durée    : 1.4 s
 Résultat : OK
 --------------------------------------------------------------------------------
 
@@ -14,9 +14,9 @@ SHY      2005-01-03 2025-12-31    5283.0    0.0  52.850796         0.0          
 (global)        NaT        NaT    5283.0    0.0        NaN         NaN                NaN             0.0
 
 Prix nettoyés : 5283 dates, du 2005-01-03 au 2025-12-31
-Prix nettoyés sauvegardés : ./data/processed/prices.parquet
+Prix nettoyés sauvegardés : .\data\processed\prices.parquet
 
-Variables : 5032 dates, du 2005-12-30 au 2025-12-31 -> ./data/processed/features.parquet
+Variables : 5032 dates, du 2005-12-30 au 2025-12-31 -> .\data\processed\features.parquet
 
 === Découpage chronologique ===
   ensemble      debut        fin  n_jours

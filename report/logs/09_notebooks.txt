@@ -1,18 +1,17 @@
-Commande : python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=600 notebooks/01_exploration.ipynb notebooks/02_clustering.ipynb notebooks/03_backtest.ipynb notebooks/04_robustesse.ipynb
-Date     : 2026-12-20 22:05
-Python   : 3.12.3 (Linux)
-Durée    : 19.5 s
+Commande : python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=600 notebooks\01_exploration.ipynb notebooks\02_clustering.ipynb notebooks\03_backtest.ipynb notebooks\04_robustesse.ipynb
+Date     : 2026-12-20 23:35
+Python   : 3.14.3 (Windows)
+Durée    : 102.3 s
 Résultat : OK
 --------------------------------------------------------------------------------
-[NbConvertApp] Converting notebook notebooks/01_exploration.ipynb to notebook
-[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
-[NbConvertApp] Writing 612684 bytes to notebooks/01_exploration.ipynb
-[NbConvertApp] Converting notebook notebooks/02_clustering.ipynb to notebook
-[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
-[NbConvertApp] Writing 749771 bytes to notebooks/02_clustering.ipynb
-[NbConvertApp] Converting notebook notebooks/03_backtest.ipynb to notebook
-[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
-[NbConvertApp] Writing 226603 bytes to notebooks/03_backtest.ipynb
-[NbConvertApp] Converting notebook notebooks/04_robustesse.ipynb to notebook
-[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
-[NbConvertApp] Writing 139872 bytes to notebooks/04_robustesse.ipynb
+[NbConvertApp] Converting notebook notebooks\01_exploration.ipynb to notebook
+C:\Users\Mr SAVANE\Desktop\EMI\MIS\S3\Cours\Machine Learning\ml_venv\Lib\site-packages\zmq\_future.py:718: RuntimeWarning: Proactor event loop does not implement add_reader family of methods required for zmq. Registering an additional selector thread for add_reader support via tornado. Use `asyncio.set_event_loop_policy(WindowsSelectorEventLoopPolicy())` to avoid this warning.
+  self._get_loop()
+[NbConvertApp] Writing 501138 bytes to notebooks\01_exploration.ipynb
+[NbConvertApp] Converting notebook notebooks\02_clustering.ipynb to notebook
+[NbConvertApp] Writing 749771 bytes to notebooks\02_clustering.ipynb
+[NbConvertApp] Converting notebook notebooks\03_backtest.ipynb to notebook
+[NbConvertApp] Writing 201453 bytes to notebooks\03_backtest.ipynb
+[NbConvertApp] Converting notebook notebooks\04_robustesse.ipynb to notebook
+Assertion failed: Connection reset by peer [10054] (C:\Users\runneradmin\AppData\Local\Temp\tmp4su6nwjv\build\_deps\bundled_libzmq-src\src\signaler.cpp:345)
+[NbConvertApp] Writing 123438 bytes to notebooks\04_robustesse.ipynb

@@ -67,7 +67,8 @@ def fig_regimes(prices, reg):
         for d, t in ((TRAIN_END, "validation"), (VAL_END, "test final")):
             ax.axvline(d, color=MUTED, ls=":", lw=1)
             ax.text(d, 1.0, f" {t}", transform=ax.get_xaxis_transform(), va="top", fontsize=8, color=MUTED)
-        ax.set_title(f"{MODEL_NAMES[m]} : {fr((r == 1).mean() * 100, 1)} % des jours en régime agité")
+        dev, test = ((r[sel] == 1).mean() * 100 for sel in (r.index <= VAL_END, r.index > VAL_END))
+        ax.set_title(f"{MODEL_NAMES[m]}, jours agités : {fr(dev, 1)} % en développement, {fr(test, 1)} % sur le test")
         ax.set_ylabel("SPY ajusté ($, log)")
         ax.legend(loc="lower right")
     fig.tight_layout()
@@ -245,6 +246,49 @@ def fig_test_exposure(prices):
     save(fig, "16_exposition_test")
 
 
+def fig_risk_return():
+    """Ratio de Sharpe des 9 stratégies, développement et test : le classement s'inverse."""
+    m = read("metrics.csv").set_index(["strategy", "period"])["sharpe"]
+    keys = sorted(NAMES, key=lambda k: m[(k, "test")])
+    y = np.arange(len(keys))
+    fig, ax = plt.subplots(figsize=(9, 4.2))
+    ax.barh(y + 0.19, [m[(k, "dev")] for k in keys], 0.36, color="#B9C7C0", label="Développement (2006-2020)")
+    ax.barh(y - 0.19, [m[(k, "test")] for k in keys], 0.36, color="#0F3D2E", label="Test final (2021-2025)")
+    for i, k in enumerate(keys):
+        for v, dy, c in ((m[(k, "dev")], 0.19, MUTED), (m[(k, "test")], -0.19, INK)):
+            ax.text(v + 0.01, i + dy, fr(v), va="center", fontsize=8, color=c)
+    ax.set_yticks(y, [NAMES[k] for k in keys])
+    for t, k in zip(ax.get_yticklabels(), keys):
+        if k.startswith(("strat", "expo")):
+            t.set_fontweight("bold")
+    ax.set_xlim(0, 0.88)
+    ax.set_xlabel("Ratio de Sharpe (plus haut = mieux)")
+    ax.grid(axis="y", visible=False)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2)
+    fig.tight_layout()
+    save(fig, "18_sharpe_strategies")
+
+
+def fig_key_years():
+    """Rendement des stratégies sur les années qui expliquent le résultat."""
+    y = read("yearly_returns.csv", index_col="year")
+    years, keys = [2008, 2020, 2022, 2025], ["strat_kmeans", "expo_kmeans", "strat_gmm", "expo_gmm", "baseline", "spy_only"]
+    fig, ax = plt.subplots(figsize=(9, 3.3))
+    w = 0.13
+    for i, k in enumerate(keys):
+        v = y.loc[years, k] * 100
+        ax.bar(np.arange(len(years)) + (i - 2.5) * w, v, w * 0.92, color=COLORS[k], label=NAMES[k],
+               hatch="///" if k in DASHED else None, edgecolor="white" if k not in DASHED else COLORS[k],
+               alpha=0.55 if k in DASHED else 1, linewidth=0.5)
+    ax.axhline(0, color=INK, lw=0.8)
+    ax.set_xticks(range(len(years)), ["2008\ncrise financière", "2020\nCovid", "2022\nhausse des taux", "2025\nchute d'avril"])
+    ax.set_ylabel("Rendement de l'année (%)")
+    ax.grid(axis="x", visible=False)
+    fig.legend(*ax.get_legend_handles_labels(), ncol=3, fontsize=8, loc="lower center", bbox_to_anchor=(0.5, -0.1))
+    fig.tight_layout()
+    save(fig, "19_annees_cles")
+
+
 # --------------------------------------------------------------------------- tableaux LaTeX
 def tex(name, rows, header, align):
     body = " \\\\\n".join(" & ".join(r) for r in rows)
@@ -295,6 +339,34 @@ def tables():
         ["Période", "Stratégie", "Référence", "Écart", "Intervalle à 95\\,\\%"], "lllrr")
     t = read("transition_stats.csv")
     t = t[t["scope"] == "all"]
+    # comparaison des deux modèles sur les mêmes critères
+    m = read("metrics.csv").set_index(["strategy", "period"])
+    sd = read("sharpe_diff.csv").set_index(["period", "strategy", "reference"])
+    ts = read("transition_stats.csv").query("scope == 'all'").set_index(["model", "period"])
+    prof = read("cluster_profiles.csv").set_index(["model", "regime"])
+    ep = read("episodes_regimes.csv").query("regime == 1").set_index(["model", "episode"])["share"]
+    yr = read("yearly_returns.csv", index_col="year")
+    rows = [
+        ("Jours agités (développement)", lambda k: num(prof.loc[(k, 1), "share"], 1, pct=True)),
+        ("Volatilité moyenne du régime agité", lambda k: num(prof.loc[(k, 1), "vol_21d_mean"], 0, pct=True)),
+        ("Changements de régime par an (test)", lambda k: num(ts.loc[(k, "test"), "changes_per_year"], 1)),
+        ("Crise 2008 classée agitée", lambda k: num(ep.loc[(k, "Crise financière 2008")], 0, pct=True)),
+        ("Covid 2020 classé agité", lambda k: num(ep.loc[(k, "Covid-19")], 0, pct=True)),
+        ("Année 2022 classée agitée", lambda k: num(ep.loc[(k, "Hausse des taux 2022")], 0, pct=True)),
+        ("Rendement de la stratégie en 2008", lambda k: num(yr.loc[2008, f"strat_{k}"], 1, pct=True)),
+        ("Turnover annuel (test)", lambda k: num(m.loc[(f"strat_{k}", "test"), "turnover_annual"])),
+        ("Drawdown max. (développement)", lambda k: num(m.loc[(f"strat_{k}", "dev"), "max_drawdown"], 1, pct=True)),
+        ("Drawdown max. (test)", lambda k: num(m.loc[(f"strat_{k}", "test"), "max_drawdown"], 1, pct=True)),
+        ("Sharpe (développement)", lambda k: num(m.loc[(f"strat_{k}", "dev"), "sharpe"])),
+        ("Sharpe (validation)", lambda k: num(m.loc[(f"strat_{k}", "val"), "sharpe"])),
+        ("Sharpe (test)", lambda k: num(m.loc[(f"strat_{k}", "test"), "sharpe"])),
+        ("Écart avec l'exposition égale (test)", lambda k: num(sd.loc[("test", f"strat_{k}", f"expo_{k}"), "diff"], 2, True)),
+    ]
+    tex("comparaison_modeles", [[n, f("kmeans"), f("gmm")] for n, f in rows], ["Critère", "K-Means", "GMM"], "lrr")
+    keys = list(NAMES)
+    yy = [2008, 2020, 2022, 2025]
+    tex("annees_cles", [[NAMES[k]] + [num(yr.loc[a, k], 1, pct=True) for a in yy] for k in keys],
+        ["Stratégie"] + [str(a) for a in yy], "lrrrr")
     tex("transitions", [[MODEL_NAMES[r.model], {"dev": "développement", "test": "test"}[r.period], num(r.changes_per_year, 1),
                          num(r.median_length, 0), num(r.share_short_spells, 0, pct=True)] for r in t.itertuples()],
         ["Modèle", "Période", "Changements par an", "Durée médiane (jours)", "Séjours $\\leq$ 5 jours"], "llrrr")
@@ -310,6 +382,7 @@ def main():
     print("Figures et tableaux écrits dans report/ :")
     fig_regimes(prices, reg), fig_scatter(feats, reg), fig_selection(), fig_permutation(), fig_equity(bt)
     fig_drawdown(bt), fig_sharpe_diff(), fig_robustness(), fig_subperiods(), fig_test_exposure(prices)
+    fig_risk_return(), fig_key_years()
     tables()
 
 

@@ -6,7 +6,7 @@ Projet de Machine Learning appliqué à la finance quantitative, réalisé par u
 
 - **Rapport :** [`report/rapport.pdf`](report/rapport.pdf)
 - **Présentation :** [`report/presentation.pptx`](report/presentation.pptx)
-- **Application :** `streamlit run app/app.py` en local ; déploiement en ligne décrit en [section 11](#11-dashboard-et-déploiement)
+- **Application en ligne :** https://quantregime.streamlit.app (en local : `streamlit run app/app.py`)
 
 **Résultat en une phrase.** Sur le test final (2021-2025, après coûts), ni K-Means ni le GMM ne font mieux qu'une allocation fixe de même exposition moyenne ; la forte réduction du drawdown observée en développement vient de la seule crise de 2008.
 

@@ -1,7 +1,7 @@
 Commande : python scripts/run_models.py
-Date     : 2026-12-20 22:04
-Python   : 3.12.3 (Linux)
-Durée    : 4.2 s
+Date     : 2026-12-20 23:32
+Python   : 3.14.3 (Windows)
+Durée    : 8.6 s
 Résultat : OK
 --------------------------------------------------------------------------------
 Variables : ['ret_63d', 'vol_21d', 'drawdown']
@@ -50,4 +50,4 @@ drawdown               0.288              0.003    gmm
  vol_21d               0.173              0.003    gmm
  ret_63d               0.147              0.004    gmm
 
-Fichiers écrits dans ./data/outputs
+Fichiers écrits dans .\data\outputs

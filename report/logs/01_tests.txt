@@ -1,10 +1,10 @@
 Commande : python -m pytest tests -v --no-header -p no:cacheprovider
-Date     : 2026-12-20 22:04
-Python   : 3.12.3 (Linux)
-Durée    : 8.4 s
+Date     : 2026-12-20 23:32
+Python   : 3.14.3 (Windows)
+Durée    : 12.2 s
 Résultat : OK
 --------------------------------------------------------------------------------
-============================= test session starts ==============================
+============================= test session starts =============================
 collecting ... collected 41 items
 
 tests/test_app.py::test_page_runs[app] PASSED                            [  2%]
@@ -49,4 +49,4 @@ tests/test_models.py::test_truncation_invariance PASSED                  [ 95%]
 tests/test_models.py::test_permutation_shares_in_unit_interval PASSED    [ 97%]
 tests/test_models.py::test_pipeline_contract PASSED                      [100%]
 
-============================== 41 passed in 7.52s ==============================
+============================= 41 passed in 10.94s =============================

@@ -1,7 +1,7 @@
 Commande : python scripts/run_robustness.py --final
-Date     : 2026-12-20 22:04
-Python   : 3.12.3 (Linux)
-Durée    : 12.1 s
+Date     : 2026-12-20 23:33
+Python   : 3.14.3 (Windows)
+Durée    : 43.2 s
 Résultat : OK
 --------------------------------------------------------------------------------
 Variantes calculées :

@@ -1,7 +1,7 @@
 Commande : python scripts/check_truncation.py
-Date     : 2026-12-20 22:04
-Python   : 3.12.3 (Linux)
-Durée    : 0.5 s
+Date     : 2026-12-20 23:32
+Python   : 3.14.3 (Windows)
+Durée    : 1.1 s
 Résultat : OK
 --------------------------------------------------------------------------------
 Test de troncature : 32 dates testées, 0 échec(s) -> OK, aucune fuite

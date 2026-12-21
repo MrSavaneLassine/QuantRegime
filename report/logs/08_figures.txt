@@ -1,7 +1,7 @@
 Commande : python scripts/make_figures.py
-Date     : 2026-12-20 22:04
-Python   : 3.12.3 (Linux)
-Durée    : 3.2 s
+Date     : 2026-12-20 23:34
+Python   : 3.14.3 (Windows)
+Durée    : 14.5 s
 Résultat : OK
 --------------------------------------------------------------------------------
 Figures et tableaux écrits dans report/ :
